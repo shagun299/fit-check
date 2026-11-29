@@ -523,7 +523,7 @@
   }
 
   function render() {
-    const labels={dashboard:"Overview",workouts:"Workouts",nutrition:"Nutrition",progress:"Progress",reminders:"Reminders",settings:"Settings"};
+    const labels={dashboard:"Overview",workouts:"Workouts",nutrition:"Nutrition",progress:"Progress",reminders:"Reminders",settings:"Settings",ai:"AI Coach"};
     if(!labels[currentPage])currentPage="dashboard";
     document.body.classList.toggle("theme-light",state.theme==="light");
     $("#crumb-current").textContent=labels[currentPage];
@@ -535,7 +535,7 @@
     $("#today-label").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
     const themeButton=$("#theme-toggle");
     if(themeButton){themeButton.textContent=state.theme==="dark"?"☼":"☾";themeButton.title=state.theme==="dark"?"Switch to light theme":"Switch to dark theme";}
-    const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,reminders:renderReminders,settings:renderSettings};
+    const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,reminders:renderReminders,settings:renderSettings,ai:()=>window.FitCheckAI?.renderPage?.() || "<section class='panel'>AI Coach is loading. Please try again.</section>"};
     $("#view-root").innerHTML=views[currentPage]();
     if(currentPage==="settings" && window.FitCheckCloud && window.FitCheckCloud.refreshStatus) window.FitCheckCloud.refreshStatus();
   }
