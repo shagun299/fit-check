@@ -51,6 +51,22 @@ The `firestore.rules` and `storage.rules` files restrict each account to its own
 
 Firebase Authentication and Firestore can be used within their applicable no-cost quotas. Firebase Cloud Storage now requires the pay-as-you-go **Blaze** plan to provision/use a Storage bucket. It has no-cost usage allowances but can bill for usage beyond the free allowance, so configure budget alerts and do not enable photo cloud sync unless you are comfortable linking a billing account. This requirement is documented by Firebase and took effect for all projects on February 3, 2026.
 
+## AI Coach setup
+
+FitCheck includes an AI Coach chat powered by Firebase AI Logic and the Gemini Developer API. The default model is `gemini-4-hydrogen`, which is listed as not requiring billing. Choose the Gemini Developer API free tier in Firebase AI Logic and keep the Firebase project on the Spark plan to avoid linking a billing account. Free-tier quotas and availability limits still apply.
+
+One-time setup:
+
+1. In Firebase Console, open **AI Services → AI Logic → Get started**.
+2. Choose **Gemini Developer API** and finish the guided setup.
+3. In Google Cloud, create a reCAPTCHA Enterprise **Web** key and allow the production domain `shagun299.github.io`.
+4. In Firebase Console, open **Security → App Check → Apps**, register the FitCheck Web app with the reCAPTCHA Enterprise provider, and use that same key.
+5. Copy the public reCAPTCHA site key into `ai-config.js` as `recaptchaEnterpriseSiteKey`, commit the change, and refresh FitCheck.
+
+Firebase enforces App Check for Firebase AI Logic. Do not put a Gemini API key, reCAPTCHA secret key, or App Check debug token in this public repository. The reCAPTCHA site key is public and is intended to be used by the web app.
+
+In the AI Coach page, the **Use my recent FitCheck stats** checkbox is off by default. When enabled, the current message includes a short summary of meals, workouts, water and recent weigh-ins. It does not include progress photos, email address or account ID. Chat messages remain in the current browser session and are not saved to Firestore.
+
 ## Privacy and data
 
 - Your Google account's UID determines its private Firestore path: `users/{uid}/fitcheck/main`.
@@ -70,6 +86,8 @@ Firebase Authentication and Firestore can be used within their applicable no-cos
 - `food-data.js` – starter Indian food nutrition library
 - `firebase-config.js` – Firebase Web app configuration placeholders
 - `cloud-sync.js` – Google sign-in, private Firestore sync and optional photo uploads
+- `ai-agent.js` – Gemini-powered FitCheck AI Coach chat
+- `ai-config.js` – public reCAPTCHA Enterprise site key for AI App Check
 - `firestore.rules`, `storage.rules`, `firebase.json` – account-level security and deployment config
 - `sw.js` – offline app-shell caching
 - `manifest.webmanifest`, `icon.svg` – installable app metadata and icon
