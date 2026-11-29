@@ -161,7 +161,9 @@ async function aiInitialise() {
     if (window.FitCheckCloudReady) await window.FitCheckCloudReady;
     const app = window.FitCheckFirebaseApp;
     if (!app || !window.FitCheckAppCheckReady) {
-      aiSetPhase("setup", "Firebase App Check is not configured", window.FitCheckAppCheckError || "Register the FitCheck web app with reCAPTCHA Enterprise in Firebase App Check.");
+      const checkError = window.FitCheckAppCheckError || "";
+      if (checkError) aiSetPhase("error", "Firebase App Check could not start", checkError);
+      else aiSetPhase("setup", "Firebase App Check is not configured");
       return;
     }
     const base = "https://www.gstatic.com/firebasejs/" + FITCHECK_AI_SDK_VERSION + "/";
