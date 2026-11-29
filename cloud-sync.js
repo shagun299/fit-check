@@ -237,12 +237,29 @@ async function bootCloud() {
   }
   try {
     const base = "https://www.gstatic.com/firebasejs/" + FITCHECK_FIREBASE_VERSION + "/";
-    const [appSdk, authSdk, dbSdk] = await Promise.all([
+    const [appSdk, authSdk, dbSdk, appCheckSdk] = await Promise.all([
       import(base + "firebase-app.js"),
       import(base + "firebase-auth.js"),
-      import(base + "firebase-firestore.js")
+      import(base + "firebase-firestore.js"),
+      import(base + "firebase-app-check.js")
     ]);
     const app = appSdk.initializeApp(CONFIG);
+    window.FitCheckFirebaseApp = app;
+    window.FitCheckAppCheckReady = false;
+    window.FitCheckAppCheckError = "";
+    const recaptchaSiteKey = window.FITCHECK_AI_CONFIG?.recaptchaEnterpriseSiteKey?.trim();
+    if (recaptchaSiteKey) {
+      try {
+        window.FitCheckAppCheck = appCheckSdk.initializeAppCheck(app, {
+          provider: new appCheckSdk.ReCaptchaEnterpriseProvider(recaptchaSiteKey),
+          isTokenAutoRefreshEnabled: true
+        });
+        window.FitCheckAppCheckReady = true;
+      } catch (appCheckError) {
+        window.FitCheckAppCheckError = appCheckError?.message || String(appCheckError);
+        console.error("FitCheck App Check initialisation:", appCheckError);
+      }
+    }
     window.FitCheckAuth = authSdk;
     auth = authSdk.getAuth(app);
     db = dbSdk.getFirestore(app);
@@ -306,4 +323,4 @@ window.FitCheckCloud = {
   isConfigured: () => isConfigured,
   refreshStatus: () => paintStatus(uiStatus.title, uiStatus.description, uiStatus.mode)
 };
-bootCloud();
+window.FitCheckCloudReady = bootCloud();
