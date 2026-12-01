@@ -442,7 +442,8 @@ function aiBuildLogPrompt(message) {
   const localTime=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   const allFoods=(window.FITCHECK_FOOD_LIBRARY||[]).concat(window.FitCheckBridge?.getState?.()?.customFoods||[]);
   const stopWords=new Set(["today","yesterday","ate","eat","eaten","had","have","having","drank","drink","drunk","some","with","and","the","one","two","three","for","my","i","me","this","that","small","large","medium","bowl","plate","piece","pieces","glass","cup","serving"]);
-  const queryTokens=[...new Set(String(message||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\\s-]/g," ").split(/\\s+/).filter(word=>word.length>2&&!stopWords.has(word)))];
+  const singularize=word=>word.endsWith("ies")?word.slice(0,-3)+"y":word.endsWith("es")?word.slice(0,-2):word.endsWith("s")?word.slice(0,-1):word;
+  const queryTokens=[...new Set(String(message||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\\s-]/g," ").split(/\\s+/).filter(word=>word.length>2&&!stopWords.has(word)).flatMap(word=>[word,singularize(word)]))];
   const rankedFoods=allFoods.map(food=>{
     const name=String(food.name||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\\s-]/g," ");
     const nameTokens=name.split(/\\s+/).filter(Boolean);
