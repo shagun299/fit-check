@@ -93,7 +93,8 @@ function aiRenderMessages() {
         : aiRenderText(message.text);
       return "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
         "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
-        "<div class='ai-message-bubble'>" + bubble + "</div></article>";
+        "<div class='ai-message-bubble'>" + bubble + "</div></article>" +
+        (message.canUndo ? "<button class='btn btn-ghost btn-small ai-undo-button' type='button' data-ai-undo>↶ Undo saved changes</button>" : "");
     }).join("");
     if (aiState.busy && aiState.messages[aiState.messages.length - 1]?.role !== "assistant") {
       target.insertAdjacentHTML("beforeend", "<div class='ai-message assistant'><div class='ai-message-label'>FITCHECK COACH</div><div class='ai-message-bubble ai-typing'>Thinking<span></span><span></span><span></span></div></div>");
@@ -105,15 +106,16 @@ function aiRenderMessages() {
 }
 function aiRenderPage() {
   const suggestions = [
-    "Build me a simple 3-day workout plan",
-    "How can I increase my daily protein?",
-    "Explain progressive overload in simple words"
+    "How much protein and water do I have left today?",
+    "Review my last 7 days and suggest one improvement",
+    "Suggest a budget-friendly high-protein meal for today"
   ];
   const messages = aiState.messages.length
     ? aiState.messages.map(message =>
         "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
         "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
-        "<div class='ai-message-bubble'>" + aiRenderText(message.text) + "</div></article>"
+        "<div class='ai-message-bubble'>" + aiRenderText(message.text) + "</div></article>" +
+        (message.canUndo ? "<button class='btn btn-ghost btn-small ai-undo-button' type='button' data-ai-undo>↶ Undo saved changes</button>" : "")
       ).join("")
     : "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. Clear food, water and completed-workout updates can be saved to your FitCheck log automatically.</p></div>";
   return "<div class='page-heading'><div><span class='eyebrow'>YOUR PERSONAL FITNESS ASSISTANT</span><h1>AI Coach</h1><p>Clear answers for training, nutrition and everyday progress.</p></div></div>" +
@@ -124,7 +126,7 @@ function aiRenderPage() {
       "<div class='ai-suggestions' aria-label='Suggested questions'>" + suggestions.map(prompt => "<button type='button' class='ai-suggestion' data-ai-prompt='" + aiEscape(prompt) + "'>" + aiEscape(prompt) + "</button>").join("") + "</div>" +
       "<form class='ai-chat-form' id='ai-chat-form'><label class='sr-only' for='ai-message-input'>Message FitCheck Coach</label><textarea id='ai-message-input' name='message' rows='2' maxlength='1200' placeholder='" + (aiState.phase === "ready" ? "Ask about training, food or progress…" : "Complete the AI setup to start chatting") + "' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + " required></textarea><button class='btn btn-ghost ai-voice-button' id='ai-voice-button' type='button' aria-label='Speak to FitCheck Coach' aria-pressed='false' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">🎙 Talk</button><button class='btn btn-primary' id='ai-send-button' type='submit' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">" + (aiState.busy ? "Thinking…" : "Send") + "</button></form>" +
       "<div class='ai-voice-settings'><span id='ai-voice-status' aria-live='polite'>Tap Talk and ask your question by voice.</span><div class='ai-voice-options'><label><span class='sr-only'>Voice input language</span><select id='ai-voice-language'><option value='hi-IN'>Hindi / Hinglish</option><option value='en-IN'>English</option></select></label><label class='ai-voice-replies'><input id='ai-voice-replies' type='checkbox' " + (aiState.voiceReplies ? "checked" : "") + "> Speak replies</label></div></div>" +
-      "<div class='ai-data-consent'><div><strong>Personal profile is connected</strong><small>Height, current weight, goal and daily calorie, protein, carb, fat and water targets are shared with Gemini automatically to personalize each reply. Name, email and progress photos are not shared.</small></div><label><input id='ai-use-data' type='checkbox'> <span>Also share my recent meals, water, workouts and weigh-ins</span></label><small>Optional. When checked, recent FitCheck activity is included with this message. Leave it off to share only your profile and daily targets.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” Clear updates are saved automatically. Nutrition values may be estimates.</small></div>" +
+      "<div class='ai-data-consent'><div><strong>AI Coach 2.0 · Your profile is connected</strong><small>Height, current weight, goal and daily calorie, protein, carb, fat and water targets are shared with Gemini automatically to personalize each reply. Name, email and progress photos are not shared.</small></div><label><input id='ai-use-data' type='checkbox'> <span>Also share my recent meals, water, workouts and weigh-ins</span></label><small>Optional. When checked, recent FitCheck activity is included with this message. Leave it off to share only your profile and daily targets.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” Clear updates are saved automatically. Nutrition values may be estimates.</small></div>" +
       "</section>" +
       "<aside class='panel ai-side-panel'><h2>What I can help with</h2><div class='ai-help-item'><strong>Training plans</strong><span>Exercise choices, weekly routines and recovery basics.</span></div><div class='ai-help-item'><strong>Nutrition guidance</strong><span>Calories, protein, food portions and meal ideas.</span></div><div class='ai-help-item'><strong>Progress review</strong><span>Spot patterns in your logs when you opt to share them.</span></div><div class='ai-safety-note'>Fitness guidance only, not a diagnosis or medical treatment. AI responses can be wrong, so check important decisions with a qualified professional.</div><div class='ai-setup-note' id='ai-setup-note' " + (aiState.phase === "ready" ? "hidden" : "") + ">" + aiSetupMessage() + "</div></aside>" +
     "</div>";
@@ -506,9 +508,11 @@ async function aiSend(text) {
     }
     const parsed = aiParseLogResponse(raw);
     let answer = "";
+    let canUndo = false;
     if (parsed) {
       answer = String(parsed.reply || "").trim();
       const applied = window.FitCheckBridge?.addAIEntries?.(Array.isArray(parsed.actions) ? parsed.actions : []);
+      canUndo = Boolean(applied?.canUndo);
       const confirmation = applied ? aiFormatSavedResult(applied) : "";
       if (confirmation) answer = [answer, confirmation].filter(Boolean).join("\n\n");
       if (!answer) answer = confirmation || "I understood your message, but no clear food, water or completed-workout entry was ready to save.";
@@ -516,8 +520,10 @@ async function aiSend(text) {
       answer = raw.trim() || "I couldn't form a reply this time. Please try asking in a different way.";
     }
     const liveReply = aiState.messages[aiState.messages.length - 1];
-    if (liveReply?.role === "assistant") liveReply.text = answer;
-    else aiState.messages.push({ role: "assistant", text: answer });
+    if (liveReply?.role === "assistant") {
+      liveReply.text = answer;
+      liveReply.canUndo = canUndo;
+    } else aiState.messages.push({ role: "assistant", text: answer, canUndo });
     aiSpeakAnswer(answer);
   } catch (error) {
     console.error("FitCheck AI request:", error);
@@ -543,6 +549,18 @@ document.addEventListener("submit", event => {
 });
 
 document.addEventListener("click", event => {
+  if (event.target.closest("[data-ai-undo]")) {
+    const restored = window.FitCheckBridge?.undoLastAIEntries?.();
+    aiState.messages.forEach(message => { message.canUndo = false; });
+    let latest = null;
+    for (let i = aiState.messages.length - 1; i >= 0; i--) {
+      if (aiState.messages[i].role === "assistant") { latest = aiState.messages[i]; break; }
+    }
+    if (restored && latest) latest.text += "\n\n↶ Your last AI-saved update was undone.";
+    if (!restored && latest) latest.text += "\n\nThis Undo is no longer available because the log changed after that save.";
+    aiRenderMessages();
+    return;
+  }
   if (event.target.closest("#ai-voice-button")) {
     aiToggleVoiceInput();
     return;
