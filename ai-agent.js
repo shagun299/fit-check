@@ -440,8 +440,18 @@ function aiBuildLogPrompt(message) {
   const today=aiLocalDateKey();
   const now=new Date();
   const localTime=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
-  const library=(window.FITCHECK_FOOD_LIBRARY||[]).map(food=>({name:food.name,serving:food.serving,calories:food.calories,protein:food.protein,carbs:food.carbs,fat:food.fat}));
-  const custom=(window.FitCheckBridge?.getState?.()?.customFoods||[]).map(food=>({name:food.name,serving:food.serving||"1 serving",calories:food.calories,protein:food.protein,carbs:food.carbs,fat:food.fat}));
+  const allFoods=(window.FITCHECK_FOOD_LIBRARY||[]).concat(window.FitCheckBridge?.getState?.()?.customFoods||[]);
+  const stopWords=new Set(["today","yesterday","ate","eat","eaten","had","have","having","drank","drink","drunk","some","with","and","the","one","two","three","for","my","i","me","this","that","small","large","medium","bowl","plate","piece","pieces","glass","cup","serving"]);
+  const queryTokens=[...new Set(String(message||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\\s-]/g," ").split(/\\s+/).filter(word=>word.length>2&&!stopWords.has(word)))];
+  const rankedFoods=allFoods.map(food=>{
+    const name=String(food.name||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\\s-]/g," ");
+    const nameTokens=name.split(/\\s+/).filter(Boolean);
+    let score=String(message||"").toLowerCase().includes(name)?100:0;
+    queryTokens.forEach(token=>{if(nameTokens.includes(token))score+=4;else if(name.includes(token))score+=2;});
+    return {food,score};
+  }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,50).map(item=>item.food);
+  const selectedFoods=rankedFoods.length?rankedFoods:allFoods.slice(0,60);
+  const library=selectedFoods.map(food=>({name:food.name,serving:food.serving,calories:food.calories,protein:food.protein,carbs:food.carbs,fat:food.fat}));
   return [
     "You are handling FitCheck logging requests. Return ONLY one valid JSON object, with no markdown or code fences.",
     "Schema: {\"reply\":\"short natural-language answer\",\"actions\":[...]}. Use an empty actions array when the user asks a question, requests advice, discusses a plan, or has not clearly reported something already consumed or a workout already completed.",
@@ -452,7 +462,7 @@ function aiBuildLogPrompt(message) {
     "2) Water: {type:'water',ml,date}. Only plain drinking water belongs here. Use exact stated volume; for one glass use 250 ml and say it is an estimate. Never treat milk, tea, juice or shakes as plain water.",
     "3) Completed workout: {type:'workout',name,muscle,date,duration,notes,exercises:[{name,sets:[{reps,weight}]}]}. Muscle must be Chest, Back, Shoulders, Biceps, Triceps, Legs, Core, Full body, Cardio or Other. Include only exercises the user says they actually performed. Include sets only when supplied or unmistakable. When sets/reps/load were not stated, use an empty sets array so the exercise name is logged without invented performance numbers. Use 0 duration if not supplied.",
     "Keep actions to at most 10. Do not claim an entry was saved in reply; the app will confirm only after a successful save. If quantity or exercise identity is unclear, ask instead of guessing. Do not log workout plans as completed workouts.",
-    "Food reference (estimated values per serving; scale to user portion): "+JSON.stringify(library.concat(custom).slice(0,100)),
+    "Food reference (best matches searched across the full FitCheck library and custom foods; values are for the stated serving): "+JSON.stringify(library),
     "CURRENT USER MESSAGE: "+message
   ].join("\n");
 }
