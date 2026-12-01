@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitcheck-shell-v23";
+const CACHE_NAME = "fitcheck-shell-v24";
 const APP_FILES = ["./", "./index.html", "./style.css", "./minimal.css", "./app.js", "./food-data.js", "./firebase-config.js", "./ai-config.js", "./ai-agent.js", "./cloud-sync.js", "./manifest.webmanifest", "./icon.svg", "./logo.svg"];
 
 self.addEventListener("install", event => {
