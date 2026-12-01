@@ -548,7 +548,7 @@
     const microInputs=microKeys.map(key=>"<input type='hidden' name='"+key+"' value='"+(food?num(food[key]):0)+"'>").join("");
     const microPreview=food?"<div class='form-field full micro-preview'><strong>Micronutrients included automatically</strong><span>Fibre "+round(food.fiber)+" g · Calcium "+round(food.calcium)+" mg · Iron "+round(food.iron)+" mg · Potassium "+round(food.potassium)+" mg</span><span>Vitamin A "+round(food.vitaminA)+" µg · C "+round(food.vitaminC)+" mg · D "+round(food.vitaminD)+" µg · B12 "+round(food.vitaminB12)+" µg</span></div>":"";
     return "<form id='meal-form' data-food-id='"+safe(food?food.id:"")+"'><div class='form-grid'><div class='form-field full'><label for='meal-name'>Food or meal name</label><input id='meal-name' name='name' required maxlength='70' value='"+safe(name)+"' placeholder='e.g. Paneer rice bowl'></div>"+
-      "<div class='form-field'><label for='meal-category'>Meal type</label><select id='meal-category' name='category'><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select></div><div class='form-field'><label for='meal-date'>Date</label><input id='meal-date' name='date' type='date' value='"+dateKey()+"' required></div>"+
+      "<div class='form-field'><label for='meal-category'>Meal type</label><select id='meal-category' name='category'>"+["Breakfast","Lunch","Snack","Dinner"].map(c=>"<option "+(food&&food.category===c?"selected":"")+">"+c+"</option>").join("")+"</select></div><div class='form-field'><label for='meal-date'>Date</label><input id='meal-date' name='date' type='date' value='"+dateKey()+"' required></div>"+
       "<div class='form-field'><label for='meal-time'>Time</label><input id='meal-time' type='time' name='time' value='"+time+"'></div><div class='form-field'><label for='meal-quantity'>Servings / quantity</label><input id='meal-quantity' name='quantity' type='number' min='0.1' max='30' step='0.1' value='1'></div>"+
       "<div class='form-field'><label for='meal-calories'>Calories (kcal)</label><input id='meal-calories' name='calories' type='number' min='0' step='1' value='"+safe(cal)+"' placeholder='Optional'></div><div class='form-field'><label for='meal-protein'>Protein (g)</label><input name='protein' type='number' min='0' step='0.1' value='"+safe(protein)+"'></div>"+
       "<div class='form-field'><label for='meal-carbs'>Carbs (g)</label><input name='carbs' type='number' min='0' step='0.1' value='"+safe(carbs)+"'></div><div class='form-field'><label for='meal-fat'>Fat (g)</label><input name='fat' type='number' min='0' step='0.1' value='"+safe(fat)+"'></div>"+microInputs+microPreview+
@@ -561,6 +561,7 @@
     const micronutrients=["fiber","sugar","calcium","iron","potassium","vitaminA","vitaminC","vitaminD","vitaminB12"].reduce((out,key)=>{out[key]=round(num(v[key])*q);return out;},{});
     const item={id:makeId(),date:v.date||dateKey(),time:v.time,name:v.name.trim(),category:v.category,calories:round(calories),protein:round(p),carbs:round(c),fat:round(f),...micronutrients};
     state.meals.push(item);
+    if(form.dataset.plannedId)state.plannedMeals=state.plannedMeals.filter(p=>p.id!==form.dataset.plannedId);
     if(v.savePreset==="yes"&&!state.savedMeals.some(x=>x.name.toLowerCase()===item.name.toLowerCase())){
       state.savedMeals.push({id:makeId(),name:item.name,category:item.category,calories:item.calories,protein:item.protein,carbs:item.carbs,fat:item.fat,...micronutrients});
     }
@@ -708,12 +709,17 @@
     if(action==="add-custom-food")openModal("Add custom food",customFoodForm(),"YOUR FOOD LIBRARY");
     if(action==="add-custom-exercise"){$("#routine-custom-list").insertAdjacentHTML("beforeend",customRoutineRow());}
     if(action==="add-workout")openModal("Log a workout",workoutForm());
+    if(action==="start-quick-workout")openModal("Start a workout",workoutForm({id:"",name:"Training session",muscle:"Full body",date:dateKey(),duration:45,notes:"",exercises:[]}),"SMART WORKOUT MODE");
+    if(action==="repeat-last-workout"){const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];if(last)openModal("Repeat "+last.name,workoutForm({...last,id:"",date:dateKey(),createdAt:""}),"SMART WORKOUT MODE");else toast("Log a workout first.");}
     if(action==="add-weight")openModal("Add weigh-in",weightForm(),"PROGRESS CHECK-IN");
     if(action==="add-measurements")openModal("Body measurements",measurementsForm(),"PROGRESS CHECK-IN");
     if(action==="add-progress-photo")openModal("Add progress photo",progressPhotoForm(),"PRIVATE PROGRESS CHECK-IN");
     if(action==="add-reminder")openModal("Create a reminder",reminderForm(),"BUILD YOUR ROUTINE");
     if(action==="enable-notifications")enableNotifications();
     if(action==="plan-meal")openModal("Plan a meal",planMealForm(),"MEAL PLANNER");
+    if(action==="plan-saved-meal"){const saved=state.savedMeals.find(x=>x.id===id);if(saved){state.plannedMeals.push({...saved,id:makeId(),date:dateKey(),time:"19:00"});saveState();render();toast(saved.name+" added to your plan.");}}
+    if(action==="log-planned-meal"){const planned=state.plannedMeals.find(x=>x.id===id);if(planned){openModal("Log planned meal",mealForm(planned),"MEAL PLANNER");const form=$("#meal-form");if(form)form.dataset.plannedId=id;}}
+    if(action==="toggle-habit"){state.habitChecks=state.habitChecks||{};state.habitChecks[dateKey()]={...(state.habitChecks[dateKey()]||{}),[id]:!state.habitChecks[dateKey()]?.[id]};saveState();render();toast(state.habitChecks[dateKey()][id]?"Habit checked off.":"Habit check-in removed.");}
     if(action==="close-modal")closeModal();
     if(action==="add-exercise")$("#exercise-builder").insertAdjacentHTML("beforeend",exerciseRow());
     if(action==="remove-exercise"){const rows=$$(".exercise-entry",$("#exercise-builder"));if(rows.length>1)button.closest(".exercise-entry").remove();else toast("Keep at least one exercise.");}
@@ -812,7 +818,8 @@
     return Number.isNaN(parsed.getTime())||dateKey(parsed)!==key?dateKey():key;
   }
   function addAIEntries(actions) {
-    const result={meals:0,waterMl:0,waterEntries:0,workoutSessions:0,exercises:0,unmeasuredExercises:0,skipped:0};
+    const beforeState=clone(state);
+    const result={meals:0,waterMl:0,waterEntries:0,workoutSessions:0,exercises:0,unmeasuredExercises:0,skipped:0,canUndo:false};
     if(!Array.isArray(actions))return result;
     let changed=false;
     const touchedWorkouts=new Set();
@@ -908,6 +915,8 @@
       result.skipped++;
     }
     if(changed){
+      lastAIUndo={before:beforeState,after:JSON.stringify(state)};
+      result.canUndo=true;
       saveState();
       if(currentPage!=="ai")render();
       const parts=[];
@@ -917,12 +926,26 @@
       if(parts.length)toast("AI Coach saved "+parts.join(" · ")+".");
     }
     result.workoutSessions=touchedWorkouts.size;
+    if(!changed)lastAIUndo=null;
     return result;
+  }
+  function undoLastAIEntries() {
+    if(!lastAIUndo)return false;
+    if(JSON.stringify(state)!==lastAIUndo.after){lastAIUndo=null;return false;}
+    const snapshot=lastAIUndo.before;
+    lastAIUndo=null;
+    state=clone(snapshot);
+    const saved=saveState();
+    if(!saved)return false;
+    if(currentPage!=="ai")render();
+    toast("Last AI-saved update undone.");
+    return true;
   }
   window.FitCheckBridge = {
     getState:()=>clone(state),
     getEmptyState:()=>clone(STARTER),
     addAIEntries:addAIEntries,
+    undoLastAIEntries:undoLastAIEntries,
     applyCloudState:incoming=>{const p={...STARTER.profile,...((incoming||{}).profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...(incoming||{}),profile:p,targets:{...STARTER.targets,...((incoming||{}).targets||{})}};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
     notify:toast,
     openSettings:()=>{currentPage="settings";render();}
