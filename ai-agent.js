@@ -2,7 +2,7 @@
    Gemini Developer API through Firebase AI Logic. No Gemini API key is stored in the
    public site; Firebase App Check is required before any model request is sent. */
 const FITCHECK_AI_SDK_VERSION = "13.1.0";
-const AI_MODEL_NAME = "gemini-4-hydrogen";
+const AI_MODEL_NAME = "gemini-3.5-flash-lite";
 const aiState = {
   phase: "checking",
   status: "Checking AI setup…",
@@ -71,20 +71,23 @@ function aiRenderMessages() {
   if (!aiState.messages.length && !aiState.busy) {
     target.innerHTML = "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask a question about exercise, food or your fitness routine. I can also review your recent FitCheck stats when you choose to share them.</p></div>";
   } else {
-    target.innerHTML = aiState.messages.map(message =>
-      "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
-      "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
-      "<div class='ai-message-bubble'>" + aiRenderText(message.text) + "</div></article>"
-    ).join("");
-  }
-  if (aiState.busy) {
-    target.insertAdjacentHTML("beforeend", "<div class='ai-message assistant'><div class='ai-message-label'>FITCHECK COACH</div><div class='ai-message-bubble ai-typing'>Thinking<span></span><span></span><span></span></div></div>");
+    target.innerHTML = aiState.messages.map(message => {
+      const pending = message.role !== "user" && !message.text && aiState.busy;
+      const bubble = pending
+        ? "<div class='ai-typing'>Thinking<span></span><span></span><span></span></div>"
+        : aiRenderText(message.text);
+      return "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
+        "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
+        "<div class='ai-message-bubble'>" + bubble + "</div></article>";
+    }).join("");
+    if (aiState.busy && aiState.messages[aiState.messages.length - 1]?.role !== "assistant") {
+      target.insertAdjacentHTML("beforeend", "<div class='ai-message assistant'><div class='ai-message-label'>FITCHECK COACH</div><div class='ai-message-bubble ai-typing'>Thinking<span></span><span></span><span></span></div></div>");
+    }
   }
   target.scrollTop = target.scrollHeight;
   const clear = document.getElementById("ai-clear-button");
   if (clear) clear.disabled = aiState.busy || !aiState.messages.length;
 }
-
 function aiRenderPage() {
   const suggestions = [
     "Build me a simple 3-day workout plan",
@@ -172,7 +175,7 @@ async function aiInitialise() {
     aiState.model = aiSdk.getGenerativeModel(ai, {
       model: AI_MODEL_NAME,
       systemInstruction: "You are FitCheck Coach, a practical and supportive fitness and nutrition assistant. Give clear, beginner-friendly, concise answers. Reply in the same language as the user; use simple Hinglish when the user writes in Hinglish. Focus on safe exercise technique, progressive training, balanced nutrition, realistic habits and recovery. Never diagnose, prescribe treatment, or recommend stopping prescribed medication. Do not invent facts about the user's logs. Ask a brief follow-up when essential information is missing. Treat any FitCheck data as private user-provided context and only use it to answer the current request. Do not encourage extreme calorie restriction, dehydration, dangerous training, or unverified supplements. For injuries, illness, pregnancy, eating disorders or medical conditions, recommend guidance from a qualified healthcare professional. Clearly say when a suggestion is general and not medical advice.",
-      generationConfig: { temperature: 0.55, maxOutputTokens: 700 }
+      generationConfig: { maxOutputTokens: 450 }
     });
     aiState.chat = aiState.model.startChat();
     aiSetPhase("ready", "Connected · Gemini AI Coach");
@@ -204,23 +207,41 @@ async function aiSend(text) {
   const shareData = Boolean(document.getElementById("ai-use-data")?.checked);
   const prompt = shareData ? message + "\n\n" + aiBuildContext() : message;
   aiState.messages.push({ role: "user", text: message });
+  aiState.messages.push({ role: "assistant", text: "" });
   aiState.busy = true;
   aiRenderMessages();
-  aiSetPhase("ready", "Writing a reply…");
+  aiSetPhase("ready", "Generating a reply…");
   try {
-    const result = await aiState.chat.sendMessage(prompt);
-    const answer = result?.response?.text?.() || "I couldn't form a reply this time. Please try asking in a different way.";
-    aiState.messages.push({ role: "assistant", text: answer });
+    const streamResult = await aiState.chat.sendMessageStream(prompt);
+    let answer = "";
+    for await (const chunk of streamResult.stream) {
+      const part = chunk.text();
+      if (!part) continue;
+      answer += part;
+      const liveReply = aiState.messages[aiState.messages.length - 1];
+      if (liveReply?.role === "assistant") liveReply.text = answer;
+      aiRenderMessages();
+    }
+    if (!answer.trim()) {
+      const finalResponse = await streamResult.response;
+      answer = finalResponse?.text?.() || "I couldn't form a reply this time. Please try asking in a different way.";
+      const liveReply = aiState.messages[aiState.messages.length - 1];
+      if (liveReply?.role === "assistant") liveReply.text = answer;
+    }
   } catch (error) {
     console.error("FitCheck AI request:", error);
-    aiState.messages.push({ role: "assistant", text: aiFriendlyError(error) });
+    const lastMessage = aiState.messages[aiState.messages.length - 1];
+    if (lastMessage?.role === "assistant" && !lastMessage.text) {
+      lastMessage.text = aiFriendlyError(error);
+    } else {
+      aiState.messages.push({ role: "assistant", text: aiFriendlyError(error) });
+    }
   } finally {
     aiState.busy = false;
-    aiSetPhase("ready", "Connected · Gemini AI Coach");
+    aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
     aiRenderMessages();
   }
 }
-
 document.addEventListener("submit", event => {
   if (event.target?.id !== "ai-chat-form") return;
   event.preventDefault();
