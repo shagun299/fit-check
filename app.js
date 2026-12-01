@@ -224,7 +224,7 @@
       const exercises=item.exercises||[],sets=exercises.reduce((s,e)=>s+normaliseSets(e).length,0);
       const breakdown=exercises.map(e=>{
         const details=normaliseSets(e);
-        return "<div class='workout-exercise-detail'><strong>"+safe(e.name)+"</strong><div>"+details.map((x,i)=>"<span>Set "+(i+1)+": "+safe(x.reps)+" reps × "+round(x.weight)+" kg</span>").join("")+"</div></div>";
+        return "<div class='workout-exercise-detail'><strong>"+safe(e.name)+"</strong>"+(e.performanceNotRecorded?"<div><span>Exercise logged · set details not provided</span></div>":"<div>"+details.map((x,i)=>"<span>Set "+(i+1)+": "+safe(x.reps)+" reps × "+round(x.weight)+" kg</span>").join("")+"</div>")+"</div>";
       }).join("");
       return "<article class='workout-history-card'><div class='list-item'><div class='list-icon'>↗</div><div class='list-copy'><strong>"+safe(item.name)+"</strong><span>"+safe(item.muscle||"Training")+" · "+exercises.length+" exercises · "+sets+" sets</span></div><div class='list-meta'>"+safe(item.duration||0)+" min<small>"+prettyDate(item.date)+"</small></div>"+
         (showActions?"<button class='icon-button' data-action='edit-workout' data-id='"+safe(item.id)+"' aria-label='Edit workout'>✎</button><button class='icon-button' data-action='delete-workout' data-id='"+safe(item.id)+"' aria-label='Delete workout'>×</button>":"")+"</div><details class='workout-breakdown'><summary>View set-by-set log</summary><div class='workout-breakdown-list'>"+breakdown+"</div>"+(item.notes?"<p class='workout-saved-note'>"+safe(item.notes)+"</p>":"")+"</details></article>";
@@ -232,6 +232,7 @@
   }
 
   function normaliseSets(exercise) {
+    if(exercise.performanceNotRecorded) return [];
     if(Array.isArray(exercise.setDetails)&&exercise.setDetails.length) return exercise.setDetails.map(s=>({reps:num(s.reps),weight:num(s.weight)}));
     const reps=String(exercise.reps||"12").split(/[\/,]/).map(x=>num(x.trim())).filter(Boolean);
     const count=Math.max(1,num(exercise.sets)||3);
@@ -804,9 +805,124 @@
   });
 
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  function safeAILogDate(value) {
+    const key=String(value||"");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return dateKey();
+    const parsed=new Date(key+"T12:00:00");
+    return Number.isNaN(parsed.getTime())||dateKey(parsed)!==key?dateKey():key;
+  }
+  function addAIEntries(actions) {
+    const result={meals:0,waterMl:0,waterEntries:0,workoutSessions:0,exercises:0,unmeasuredExercises:0,skipped:0};
+    if(!Array.isArray(actions))return result;
+    let changed=false;
+    const touchedWorkouts=new Set();
+    const now=new Date();
+    const nowTime=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    const validCategories=["Breakfast","Lunch","Snack","Dinner"];
+    const validMuscles=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Core","Full body","Cardio","Other"];
+    const microKeys=["fiber","sugar","calcium","iron","potassium","vitaminA","vitaminC","vitaminD","vitaminB12"];
+    for(const action of actions.slice(0,12)){
+      if(!action||typeof action!=="object"){result.skipped++;continue;}
+      if(action.type==="meal"){
+        const name=String(action.name||"").trim().slice(0,70);
+        const values={};
+        let valid=Boolean(name);
+        for(const key of ["calories","protein","carbs","fat"]){
+          const raw=action[key],value=Number(raw);
+          if(raw===null||raw===undefined||raw===""||!Number.isFinite(value)||value<0){valid=false;break;}
+          values[key]=round(value);
+        }
+        if(!valid||values.calories>15000||values.protein>1000||values.carbs>2000||values.fat>1000){result.skipped++;continue;}
+        const category=validCategories.find(x=>x.toLowerCase()===String(action.category||"").toLowerCase())||"Snack";
+        const time=/^([01]\d|2[0-3]):[0-5]\d$/.test(String(action.time||""))?String(action.time):nowTime;
+        const micros=microKeys.reduce((out,key)=>{
+          const value=Number(action[key]);
+          out[key]=Number.isFinite(value)&&value>=0?round(value):0;
+          return out;
+        },{});
+        state.meals.push({id:makeId(),date:safeAILogDate(action.date),time,name,category,...values,...micros,source:"AI Coach"});
+        result.meals++;
+        changed=true;
+        continue;
+      }
+      if(action.type==="water"){
+        const ml=Number(action.ml);
+        if(!Number.isFinite(ml)||ml<30||ml>10000){result.skipped++;continue;}
+        const date=safeAILogDate(action.date);
+        state.waterByDate[date]=round(num(state.waterByDate[date])+ml);
+        result.waterMl+=ml;
+        result.waterEntries++;
+        changed=true;
+        continue;
+      }
+      if(action.type==="workout"){
+        const muscle=validMuscles.find(x=>x.toLowerCase()===String(action.muscle||"").toLowerCase());
+        const exercisesIn=Array.isArray(action.exercises)?action.exercises.slice(0,20):[];
+        const date=safeAILogDate(action.date);
+        const name=String(action.name||((muscle||"Training")+" day")).trim().slice(0,60)||"Training session";
+        if(!muscle){result.skipped++;continue;}
+        let workout=state.workouts
+          .filter(item=>item.date===date&&String(item.muscle||"").toLowerCase()===muscle.toLowerCase())
+          .sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))[0];
+        if(!workout){
+          workout={id:makeId(),createdAt:new Date().toISOString(),date,name,muscle,duration:0,notes:"",exercises:[]};
+          state.workouts.push(workout);
+        }else if(!workout.name){
+          workout.name=name;
+        }
+        const duration=Number(action.duration);
+        if(Number.isFinite(duration)&&duration>0&&duration<=600)workout.duration=Math.max(num(workout.duration),duration);
+        const notes=String(action.notes||"").trim().slice(0,500);
+        if(notes&&!String(workout.notes||"").includes(notes))workout.notes=[workout.notes,notes].filter(Boolean).join(" · ").slice(0,500);
+        for(const entry of exercisesIn){
+          const exerciseName=String(entry?.name||"").trim().slice(0,70);
+          if(!exerciseName)continue;
+          const rawSets=Array.isArray(entry.sets)?entry.sets.slice(0,20):[];
+          const setDetails=rawSets.map(set=>({
+            reps:Math.min(200,Math.max(0,num(set?.reps))),
+            weight:Math.min(500,Math.max(0,num(set?.weight)))
+          }));
+          const performanceNotRecorded=rawSets.length===0;
+          const existing=(workout.exercises||[]).find(x=>String(x.name||"").trim().toLowerCase()===exerciseName.toLowerCase());
+          if(existing){
+            if(!performanceNotRecorded){
+              const oldSets=existing.performanceNotRecorded?[]:normaliseSets(existing);
+              existing.setDetails=oldSets.concat(setDetails);
+              existing.sets=existing.setDetails.length;
+              existing.reps=existing.setDetails.map(x=>x.reps).join(" / ");
+              existing.load=existing.setDetails[existing.setDetails.length-1]?.weight||0;
+              existing.performanceNotRecorded=false;
+            }
+            continue;
+          }
+          const exercise={name:exerciseName,sets:setDetails.length,reps:setDetails.map(x=>x.reps).join(" / "),load:setDetails.length?setDetails[setDetails.length-1].weight:0,setDetails,performanceNotRecorded};
+          workout.exercises=workout.exercises||[];
+          workout.exercises.push(exercise);
+          result.exercises++;
+          if(performanceNotRecorded)result.unmeasuredExercises++;
+        }
+        touchedWorkouts.add(workout.id);
+        changed=true;
+        continue;
+      }
+      result.skipped++;
+    }
+    if(changed){
+      saveState();
+      if(currentPage!=="ai")render();
+      const parts=[];
+      if(result.meals)parts.push(result.meals+" food/drink entr"+(result.meals===1?"y":"ies"));
+      if(result.waterMl)parts.push(round(result.waterMl)+" ml water");
+      if(touchedWorkouts.size)parts.push(touchedWorkouts.size+" workout session"+(touchedWorkouts.size===1?"":"s"));
+      if(parts.length)toast("AI Coach saved "+parts.join(" · ")+".");
+    }
+    result.workoutSessions=touchedWorkouts.size;
+    return result;
+  }
   window.FitCheckBridge = {
     getState:()=>clone(state),
     getEmptyState:()=>clone(STARTER),
+    addAIEntries:addAIEntries,
     applyCloudState:incoming=>{state={...clone(STARTER),...(incoming||{}),profile:{...STARTER.profile,...((incoming||{}).profile||{})},targets:{...STARTER.targets,...((incoming||{}).targets||{})}};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
     notify:toast,
     openSettings:()=>{currentPage="settings";render();}
