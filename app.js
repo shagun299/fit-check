@@ -425,7 +425,22 @@
   function foodItem(id) { return FOOD_LIBRARY.concat(state.customFoods).find(f=>f.id===id); }
   function foodCard(food) {
     const detail = "Fibre " + round(food.fiber) + "g · Ca " + round(food.calcium) + "mg · Iron " + round(food.iron) + "mg · K " + round(food.potassium) + "mg";
-    return "<article class='food-card' data-food-card data-search='"+safe((food.name+" "+(food.group||"")).toLowerCase())+"'><div class='food-emoji'>"+safe(food.emoji||"🍽️")+"</div><div class='food-card-main'><strong>"+safe(food.name)+"</strong><span>"+safe(food.serving||"1 serving")+" · "+safe(food.group||"Food")+"</span><small>"+safe(detail)+"</small></div><div class='food-card-macros'><b>"+food.calories+" kcal</b><small>P "+food.protein+"g · C "+food.carbs+"g · F "+food.fat+"g</small><small>Vit C "+round(food.vitaminC)+"mg · B12 "+round(food.vitaminB12)+"µg</small></div><button class='btn btn-secondary btn-small' data-action='add-food' data-id='"+safe(food.id)+"'>＋ Add</button></article>";
+    const source = food.sourceUrl ? "<small class='food-source'><a href='"+safe(food.sourceUrl)+"' target='_blank' rel='noopener'>USDA FoodData Central ↗</a></small>" : "<small class='food-source'>FitCheck reference estimate</small>";
+    return "<article class='food-card' data-food-card data-group='"+safe(food.group||"Other")+"' data-search='"+safe((food.name+" "+(food.group||"")).toLowerCase())+"'><div class='food-emoji'>"+safe(food.emoji||"🍽️")+"</div><div class='food-card-main'><strong>"+safe(food.name)+"</strong><span>"+safe(food.serving||"1 serving")+" · "+safe(food.group||"Food")+"</span><small>"+safe(detail)+"</small>"+source+"</div><div class='food-card-macros'><b>"+food.calories+" kcal</b><small>P "+food.protein+"g · C "+food.carbs+"g · F "+food.fat+"g</small><small>Vit C "+round(food.vitaminC)+"mg · B12 "+round(food.vitaminB12)+"µg</small></div><button class='btn btn-secondary btn-small' data-action='add-food' data-id='"+safe(food.id)+"'>＋ Add</button></article>";
+  }
+  function applyFoodFilters() {
+    const query=($("#food-search")?.value||"").trim().toLowerCase();
+    const category=$("#food-category-filter")?.value||"";
+    const cards=$("[data-food-card]");
+    let visible=0;
+    cards.forEach(card=>{
+      const matchText=card.dataset.search.includes(query);
+      const matchCategory=!category||card.dataset.group===category;
+      card.hidden=!(matchText&&matchCategory);
+      if(!card.hidden)visible++;
+    });
+    const count=$("#food-result-count");
+    if(count)count.textContent="Showing "+visible+" of "+cards.length+" foods";
   }
     function savedMealCard(preset) {
     return "<article class='saved-meal-card'><div><strong>"+safe(preset.name)+"</strong><span>"+Math.round(preset.calories)+" kcal · "+round(preset.protein)+"g protein</span></div><button class='btn btn-primary btn-small' data-action='use-saved-meal' data-id='"+safe(preset.id)+"'>Add today</button><button class='icon-button' data-action='delete-saved-meal' data-id='"+safe(preset.id)+"' aria-label='Remove saved meal'>×</button></article>";
@@ -440,10 +455,11 @@
   function renderNutrition() {
     const meals=todayMeals(),totals=nutritionTotals(meals),targets=state.targets,dates=[...new Set(state.meals.map(x=>x.date))].sort().reverse().slice(0,7);
     const foods=FOOD_LIBRARY.concat(state.customFoods);
+    const categories=[...new Set(foods.map(food=>food.group||"Other"))].sort((a,b)=>a.localeCompare(b));
     return "<div class='page-heading'><div><span class='eyebrow'>NUTRITION</span><h1>Food & nutrition</h1><p>Log meals and keep track of your daily intake.</p></div><div class='heading-actions'><button class='btn btn-primary' data-action='add-meal'>＋ Custom meal</button></div></div>"+
       "<div class='grid stats-grid'>"+statCard("Calories",Math.round(totals.calories),"kcal","Target: "+targets.calories+" kcal","◉")+statCard("Protein",round(totals.protein),"g","Target: "+targets.protein+" g","✳")+statCard("Carbohydrates",round(totals.carbs),"g","Target: "+targets.carbs+" g","⌁")+statCard("Fat",round(totals.fat),"g","Target: "+targets.fat+" g","◍")+"</div>"+
-      "<section class='panel food-library-panel'><div class='panel-head'><div><h2>Food library</h2><div class='panel-sub'>60+ Indian and everyday foods with macros, fibre and selected vitamins and minerals.</div></div><button class='btn btn-secondary btn-small' data-action='add-custom-food'>＋ Custom food</button></div>"+
-      "<input class='search-input' id='food-search' type='search' placeholder='Search roti, rice, paneer, eggs, milk...' autocomplete='off'><div class='food-library-grid' id='food-library-grid'>"+foods.map(foodCard).join("")+"</div></section><p class='nutrition-source-note'>Reference sources: <a href='https://www.nin.res.in/ebooks/IFCT2017.pdf' target='_blank' rel='noopener'>ICMR–NIN Indian Food Composition Tables</a> and the <a href='https://www.anuvaad.org.in/indian-nutrient-databank/' target='_blank' rel='noopener'>Indian Nutrient Databank</a>. Figures are rounded estimates for the serving shown; recipes, brands and portion sizes change the actual values.</p>"+
+      "<section class='panel food-library-panel'><div class='panel-head'><div><h2>Food library</h2><div class='panel-sub'>"+foods.length+" foods available. Search by food name or filter by category.</div></div><button class='btn btn-secondary btn-small' data-action='add-custom-food'>＋ Custom food</button></div>"+
+      "<div class='food-library-controls'><input class='search-input' id='food-search' type='search' placeholder='Search roti, rice, paneer, eggs, milk...' autocomplete='off'><select class='search-input food-category-filter' id='food-category-filter' aria-label='Filter foods by category'><option value=''>All categories</option>"+categories.map(category=>"<option value='"+safe(category)+"'>"+safe(category)+"</option>").join("")+"</select></div><small class='food-result-count' id='food-result-count'>Showing "+foods.length+" of "+foods.length+" foods</small><div class='food-library-grid' id='food-library-grid'>"+foods.map(foodCard).join("")+"</div></section><p class='nutrition-source-note'>Nutrition references include <a href='https://fdc.nal.usda.gov/' target='_blank' rel='noopener'>USDA FoodData Central</a>, <a href='https://www.nin.res.in/ebooks/IFCT2017.pdf' target='_blank' rel='noopener'>ICMR–NIN Indian Food Composition Tables</a> and the <a href='https://www.anuvaad.org.in/indian-nutrient-databank/' target='_blank' rel='noopener'>Indian Nutrient Databank</a>. USDA entries link to their source record and use the stated household serving where available; other values are FitCheck reference estimates. Actual recipes, brands and portions vary.</p>"+
       "<div class='grid nutrition-two-col'><section class='panel'><div class='panel-head'><div><h2>Today's food diary</h2><div class='panel-sub'>"+prettyDate(dateKey(),{weekday:"long",day:"numeric",month:"long"})+" · "+meals.length+" entries</div></div><span class='tag'>TODAY</span></div>"+renderMealItems(meals,true)+"</section>"+
       "<section class='panel'><div class='panel-head'><div><h2>Macro targets</h2><div class='panel-sub'>Today's progress</div></div><button class='inline-link' data-page='settings'>Edit targets →</button></div><div class='macro-list'>"+macroRow("Calories",totals.calories,targets.calories,"","kcal")+macroRow("Protein",totals.protein,targets.protein,"","g")+macroRow("Carbs",totals.carbs,targets.carbs,"carbs","g")+macroRow("Fat",totals.fat,targets.fat,"fat","g")+"</div></section></div>"+
       "<section class='panel'><div class='panel-head'><div><h2>Saved meals</h2><div class='panel-sub'>One-tap logging for meals you often repeat</div></div></div>"+(state.savedMeals.length?"<div class='saved-meal-list'>"+state.savedMeals.map(savedMealCard).join("")+"</div>":emptyState("✳","No saved meals yet","Tick 'Save as quick meal' when adding a meal to keep it here."))+"</section>"+
@@ -848,10 +864,7 @@
   });
 
   document.addEventListener("input",event=>{
-    if(event.target.id==="food-search"){
-      const q=event.target.value.trim().toLowerCase();
-      $$("[data-food-card]").forEach(card=>{card.hidden=!card.dataset.search.includes(q);});
-    }
+    if(event.target.id==="food-search")applyFoodFilters();
   });
 
   document.addEventListener("submit",event=>{
@@ -870,6 +883,7 @@
   });
 
   document.addEventListener("change",event=>{
+    if(event.target.id==="food-category-filter")applyFoodFilters();
     if(event.target.id==="routine-muscle"){
       const form=$("#routine-form"),old=event.target.dataset.previous||"Chest",name=$("#routine-name").value.trim();
       if(!name||name===old+" day")$("#routine-name").value=event.target.value+" day";
