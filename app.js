@@ -431,7 +431,7 @@
   function applyFoodFilters() {
     const query=($("#food-search")?.value||"").trim().toLowerCase();
     const category=$("#food-category-filter")?.value||"";
-    const cards=$("[data-food-card]");
+    const cards=$$("[data-food-card]");
     let visible=0;
     cards.forEach(card=>{
       const matchText=card.dataset.search.includes(query);
