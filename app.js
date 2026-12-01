@@ -6,7 +6,8 @@
     profile: { name: "", height: "165", currentWeight: "66", goal: "Body recomposition", unit: "kg" },
     targets: { calories: 2000, protein: 120, carbs: 220, fat: 65, water: 2500 },
     meals: [], workouts: [], weighIns: [], waterByDate: {}, reminders: [],
-    routines: [], savedMeals: [], customFoods: [], plannedMeals: [], measurements: [], progressPhotos: [], theme: "dark"
+    routines: [], savedMeals: [], customFoods: [], plannedMeals: [], measurements: [], progressPhotos: [],
+    habitChecks: {}, theme: "dark"
   };
 
   const FOOD_LIBRARY = window.FITCHECK_FOOD_LIBRARY || [
@@ -92,6 +93,7 @@
         plannedMeals: Array.isArray(parsed.plannedMeals) ? parsed.plannedMeals : [],
         measurements: Array.isArray(parsed.measurements) ? parsed.measurements : [],
         progressPhotos: Array.isArray(parsed.progressPhotos) ? parsed.progressPhotos : [],
+        habitChecks: parsed.habitChecks && typeof parsed.habitChecks === "object" ? parsed.habitChecks : {},
         theme: parsed.theme === "light" ? "light" : "dark"
       };
     } catch (error) {
@@ -201,6 +203,26 @@
     return "<section class='coach-note-card'><div class='coach-note-icon'>✦</div><div class='coach-note-copy'><span class='eyebrow'>COACH NOTE · " + String(coachNoteIndex+1).padStart(2,"0") + " / " + COACH_NOTES.length + "</span><h2 id='coach-note-title'>" + safe(note.title) + "</h2><p id='coach-note-text'>" + safe(note.text) + "</p><div class='coach-note-bottom'><span id='coach-note-count'>NOTE " + String(coachNoteIndex+1).padStart(2,"0") + "</span><span>Fresh thought every 5–6 seconds</span></div></div><div class='coach-note-orbit'>✧</div></section>";
   }
 
+  function renderDailyCommandCenter() {
+    const meals=todayMeals(),totals=nutritionTotals(meals),targets=state.targets;
+    const water=num(state.waterByDate[dateKey()]);
+    const workouts=todayWorkouts();
+    const remainingCalories=Math.max(0,Math.round(num(targets.calories)-totals.calories));
+    const remainingProtein=Math.max(0,round(num(targets.protein)-totals.protein));
+    const remainingWater=Math.max(0,Math.round(num(targets.water)-water));
+    const caloriePct=targets.calories?clamp(totals.calories/targets.calories*100):0;
+    const proteinPct=targets.protein?clamp(totals.protein/targets.protein*100):0;
+    const waterPct=targets.water?clamp(water/targets.water*100):0;
+    const completed=[caloriePct>=100,proteinPct>=100,waterPct>=100,workouts.length>0].filter(Boolean).length;
+    return "<section class='panel daily-command-panel'><div class='daily-command-heading'><div><span class='eyebrow'>YOUR DAILY COMMAND CENTER</span><h2>Today, at a glance</h2><p>"+completed+" of 4 daily goals reached. Small steps add up.</p></div><span class='daily-command-score'>"+Math.round(completed/4*100)+"%</span></div>"+
+      "<div class='daily-command-grid'>"+
+      "<div class='daily-goal-card'><div><span>Calories left</span><strong>"+remainingCalories.toLocaleString("en-IN")+" <small>kcal</small></strong></div><div class='command-track'><i style='width:"+caloriePct+"%'></i></div><small>"+Math.round(totals.calories)+" of "+num(targets.calories)+" kcal</small></div>"+
+      "<div class='daily-goal-card'><div><span>Protein left</span><strong>"+remainingProtein+" <small>g</small></strong></div><div class='command-track protein'><i style='width:"+proteinPct+"%'></i></div><small>"+round(totals.protein)+" of "+num(targets.protein)+" g</small></div>"+
+      "<div class='daily-goal-card'><div><span>Water left</span><strong>"+(remainingWater>=1000?(remainingWater/1000).toFixed(2)+" <small>L</small>":remainingWater+" <small>ml</small>")+"</strong></div><div class='command-track water'><i style='width:"+waterPct+"%'></i></div><small>"+(water/1000).toFixed(2)+" of "+(num(targets.water)/1000).toFixed(2)+" L</small></div>"+
+      "<div class='daily-goal-card'><div><span>Workout</span><strong>"+(workouts.length?"Done":"Not yet")+"</strong></div><div class='command-track workout'><i style='width:"+(workouts.length?100:0)+"%'></i></div><small>"+(workouts.length?workouts.length+" session(s) logged":"A walk or recovery day counts too")+"</small></div></div>"+
+      "<div class='daily-command-actions'><button class='btn btn-secondary btn-small' data-action='add-meal'>＋ Log food</button><button class='btn btn-secondary btn-small' data-action='add-water' data-ml='250'>＋ 250 ml water</button><button class='btn btn-primary btn-small' data-action='start-quick-workout'>Start workout ↗</button><button class='inline-link' data-page='ai'>Ask AI Coach →</button></div></section>";
+  }
+
   function renderDashboard() {
     const meals=todayMeals(),workouts=todayWorkouts(),totals=nutritionTotals(meals),targets=state.targets;
     const water=num(state.waterByDate[dateKey()]);
@@ -209,7 +231,7 @@
     const pct=targets.calories?clamp(totals.calories/targets.calories*100):0;
     const circumference=314.16;
     return "<div class='page-heading'><div><span class='eyebrow'>OVERVIEW</span><h1>Today’s overview</h1><p>Your activity and nutrition at a glance.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-meal'>＋ Log food</button><button class='btn btn-primary' data-action='add-workout'>＋ Log workout</button></div></div>"+
-      "<div class='grid stats-grid'>"+statCard("Calories consumed",Math.round(totals.calories).toLocaleString("en-IN"),"kcal",Math.round(pct)+"% of daily target","◉")+statCard("Protein so far",round(totals.protein),"g","Target: "+targets.protein+" g","✳")+statCard("Training sessions",workouts.length,"today",totalSets+" working sets today","↗")+statCard("Latest weigh-in",lastWeight?round(lastWeight.weight):"—",lastWeight?state.profile.unit:"",lastWeight?"Recorded "+prettyDate(lastWeight.date):"Add your first check-in","⌁")+"</div>"+
+      "<div class='grid stats-grid'>"+statCard("Calories consumed",Math.round(totals.calories).toLocaleString("en-IN"),"kcal",Math.round(pct)+"% of daily target","◉")+statCard("Protein so far",round(totals.protein),"g","Target: "+targets.protein+" g","✳")+statCard("Training sessions",workouts.length,"today",totalSets+" working sets today","↗")+statCard("Latest weigh-in",lastWeight?round(lastWeight.weight):"—",lastWeight?state.profile.unit:"",lastWeight?"Recorded "+prettyDate(lastWeight.date):"Add your first check-in","⌁")+"</div>"+renderDailyCommandCenter()+
       "<div class='grid dashboard-grid'><div><section class='panel'><div class='panel-head'><div><h2>Nutrition at a glance</h2><div class='panel-sub'>Today's intake compared with your targets</div></div><button class='inline-link' data-page='nutrition'>View nutrition →</button></div><div class='macro-layout'><div class='calorie-ring'><svg viewBox='0 0 120 120' aria-hidden='true'><circle class='ring-track' cx='60' cy='60' r='50'></circle><circle class='ring-progress' cx='60' cy='60' r='50' stroke-dasharray='"+(circumference*pct/100)+" "+circumference+"'></circle></svg><div class='ring-center'><strong>"+Math.round(totals.calories).toLocaleString("en-IN")+"</strong><span>kcal eaten</span><small>"+Math.max(0,Math.round(targets.calories-totals.calories))+" kcal left</small></div></div><div class='macro-list'>"+macroRow("Protein",totals.protein,targets.protein,"","g")+macroRow("Carbs",totals.carbs,targets.carbs,"carbs","g")+macroRow("Fat",totals.fat,targets.fat,"fat","g")+"</div></div></section>"+
       "<section class='panel'><div class='panel-head'><div><h2>Today's meals</h2><div class='panel-sub'>"+meals.length+" entries added</div></div><button class='inline-link' data-action='add-meal'>＋ Add meal</button></div>"+renderMealItems(meals,true)+"</section>"+
       "<section class='panel'><div class='panel-head'><div><h2>Training rhythm</h2><div class='panel-sub'>Sessions across the last seven days</div></div><button class='inline-link' data-page='workouts'>Workout studio →</button></div>"+renderActivityBars()+"</section></div>"+
@@ -382,12 +404,18 @@
     updateRestTimer();
   }
 
+  function renderWorkoutModePanel() {
+    const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];
+    const latestRoutine=state.routines[0];
+    return "<section class='panel workout-mode-panel'><div class='workout-mode-copy'><span class='eyebrow'>SMART WORKOUT MODE</span><h2>Ready for your next session?</h2><p>"+(last?"Last session: "+safe(last.name)+" · "+prettyDate(last.date)+" · "+(last.exercises||[]).length+" exercises. Reuse the session and adjust your working sets.":"Start with a blank session or create a reusable routine.")+"</p><div class='workout-mode-actions'><button class='btn btn-primary btn-small' data-action='start-quick-workout'>Start workout ↗</button>"+(last?"<button class='btn btn-secondary btn-small' data-action='repeat-last-workout'>Repeat last session</button>":"")+(latestRoutine?"<button class='btn btn-ghost btn-small' data-action='start-routine' data-id='"+safe(latestRoutine.id)+"'>Start "+safe(latestRoutine.name)+"</button>":"")+"</div></div><div class='workout-mode-stat'><strong>"+(last?(last.exercises||[]).length:0)+"</strong><span>exercises last time</span><small>Previous set performance appears when you log again.</small></div></section>";
+  }
+
   function renderWorkouts() {
     const totalSets=state.workouts.reduce((s,w)=>s+(w.exercises||[]).reduce((a,e)=>a+normaliseSets(e).length,0),0);
     const minutes=state.workouts.reduce((s,w)=>s+num(w.duration),0);
     const editing=editingRoutineId?state.routines.find(x=>x.id===editingRoutineId):null;
     return "<div class='page-heading'><div><span class='eyebrow'>SHOW UP. PUT IN THE WORK.</span><h1>Workout studio</h1><p>Plan training days, log each working set and keep your strength moving.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-workout'>＋ Quick log</button></div></div>"+
-      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+
+      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderWorkoutModePanel()+
       "<section class='panel routine-studio-panel'><div class='panel-head'><div><span class='eyebrow'>PLAN · SAVE · REPEAT</span><h2>Routine studio</h2><div class='panel-sub'>Build a routine once and load it into your workout when you train.</div></div><span class='tag'>PERSONAL PLAN BUILDER</span></div><div class='routine-studio-grid'><div class='routine-builder-column'>"+routineBuilder(editing)+"</div><aside class='routine-saved-column'><div class='saved-routine-heading'><div><h3>Saved routines</h3><p>"+state.routines.length+" training day(s) ready</p></div><span class='saved-count'>"+state.routines.length+"</span></div>"+renderSavedRoutines()+"</aside></div></section>"+
       "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section></div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
       "<section class='panel session-history-panel'><div class='panel-head'><div><h2>Session history</h2><div class='panel-sub'>Open a workout to inspect each set or edit it.</div></div><button class='inline-link' data-action='add-workout'>＋ Log workout</button></div>"+renderWorkoutItems(state.workouts,true)+"</section>";
@@ -402,9 +430,11 @@
     return "<article class='saved-meal-card'><div><strong>"+safe(preset.name)+"</strong><span>"+Math.round(preset.calories)+" kcal · "+round(preset.protein)+"g protein</span></div><button class='btn btn-primary btn-small' data-action='use-saved-meal' data-id='"+safe(preset.id)+"'>Add today</button><button class='icon-button' data-action='delete-saved-meal' data-id='"+safe(preset.id)+"' aria-label='Remove saved meal'>×</button></article>";
   }
   function renderPlanner() {
-    const planned=state.plannedMeals.filter(p=>p.date>=dateKey()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
-    return "<section class='panel'><div class='panel-head'><div><h2>Meal planner</h2><div class='panel-sub'>Plan a meal ahead so you know what's coming.</div></div><button class='btn btn-secondary btn-small' data-action='plan-meal'>＋ Plan meal</button></div>"+
-      (planned.length?"<div class='planned-meals'>"+planned.map(p=>"<div class='planned-meal'><div><strong>"+safe(p.name)+"</strong><span>"+prettyDate(p.date,{weekday:"short",day:"numeric",month:"short"})+" · "+safe(p.time||"Any time")+" · "+safe(p.category)+"</span></div><button class='icon-button' data-action='delete-planned-meal' data-id='"+safe(p.id)+"'>×</button></div>").join("")+"</div>":emptyState("▦","No upcoming meals","Add a meal plan for a future day.","Plan a meal","plan-meal"))+"</section>";
+    const planned=state.plannedMeals.filter(p=>p.date>=dateKey()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,8);
+    const templates=state.savedMeals.slice(0,4);
+    return "<section class='panel smart-meal-planner'><div class='panel-head'><div><span class='eyebrow'>PLAN AHEAD</span><h2>Smart meal planner</h2><div class='panel-sub'>Plan portions and estimated macros, then log a planned meal in one tap.</div></div><button class='btn btn-secondary btn-small' data-action='plan-meal'>＋ Plan meal</button></div>"+
+      (templates.length?"<div class='meal-template-row'><span>Quick plan from saved meals</span>"+templates.map(p=>"<button class='meal-template-chip' data-action='plan-saved-meal' data-id='"+safe(p.id)+"'>＋ "+safe(p.name)+"</button>").join("")+"</div>":"")+
+      (planned.length?"<div class='planned-meals'>"+planned.map(p=>"<div class='planned-meal'><div class='planned-meal-copy'><strong>"+safe(p.name)+"</strong><span>"+prettyDate(p.date,{weekday:"short",day:"numeric",month:"short"})+" · "+safe(p.time||"Any time")+" · "+safe(p.category)+"</span><small>"+(p.calories||p.protein||p.carbs||p.fat?Math.round(num(p.calories))+" kcal · P "+round(p.protein)+" g · C "+round(p.carbs)+" g · F "+round(p.fat)+" g":"Macros not set yet")+"</small></div><div class='planned-meal-actions'><button class='btn btn-primary btn-small' data-action='log-planned-meal' data-id='"+safe(p.id)+"'>Log now</button><button class='icon-button' data-action='delete-planned-meal' data-id='"+safe(p.id)+"' aria-label='Remove planned meal'>×</button></div></div>").join("")+"</div>":emptyState("▦","No upcoming meals","Plan a meal or add one of your saved meals above.","Plan a meal","plan-meal"))+"</section>";
   }
   function renderNutrition() {
     const meals=todayMeals(),totals=nutritionTotals(meals),targets=state.targets,dates=[...new Set(state.meals.map(x=>x.date))].sort().reverse().slice(0,7);
@@ -485,13 +515,36 @@
     ).join("")+"</div>";
   }
 
+  function renderAdvancedAnalytics() {
+    const days=lastSevenDays();
+    const rows=days.map(day=>{
+      const meals=state.meals.filter(x=>x.date===day.key),totals=nutritionTotals(meals);
+      return {label:day.label,date:day.key,logged:meals.length>0,calories:Math.round(totals.calories),protein:Math.round(totals.protein),water:Math.round(num(state.waterByDate[day.key])/100)/10,workouts:state.workouts.filter(x=>x.date===day.key).length};
+    });
+    const barGroup=(title,key,unit,color)=>"<div class='analytics-chart-card'><div class='analytics-chart-title'><strong>"+title+"</strong><span>"+unit+"</span></div><div class='analytics-bars'>"+rows.map(row=>{
+      const value=row[key],max=Math.max(1,...rows.map(x=>x[key]));
+      const height=value?Math.max(5,value/max*100):2;
+      const shown=key==="water"?value.toFixed(1):value;
+      return "<div class='analytics-bar-column'><strong>"+(row.logged||key==="water"||key==="workouts"?shown:"—")+"</strong><div class='analytics-bar-track'><i class='"+color+"' style='height:"+height+"%'></i></div><small>"+row.label+"</small></div>";
+    }).join("")+"</div></div>";
+    const cutoff=new Date();cutoff.setDate(cutoff.getDate()-29);const cutoffKey=dateKey(cutoff);
+    const recentWorkouts=state.workouts.filter(w=>w.date>=cutoffKey&&w.date<=dateKey());
+    const recentSets=recentWorkouts.reduce((sum,w)=>sum+(w.exercises||[]).reduce((a,e)=>a+normaliseSets(e).length,0),0);
+    const volume=recentWorkouts.reduce((sum,w)=>sum+(w.exercises||[]).reduce((a,e)=>a+normaliseSets(e).reduce((b,set)=>b+(num(set.reps)*num(set.weight)),0),0),0);
+    const waterGoalDays=rows.filter(x=>x.water*1000>=num(state.targets.water)&&num(state.targets.water)>0).length;
+    return "<section class='panel advanced-analytics-panel'><div class='panel-head'><div><span class='eyebrow'>TRENDS, NOT GUESSES</span><h2>Advanced analytics</h2><div class='panel-sub'>Daily trends for the last 7 days, plus training totals over 30 days.</div></div><span class='tag'>7D · 30D</span></div>"+
+      "<div class='analytics-summary-grid'><div><strong>"+recentWorkouts.length+"</strong><span>sessions · 30 days</span></div><div><strong>"+recentSets+"</strong><span>working sets · 30 days</span></div><div><strong>"+Math.round(volume).toLocaleString("en-IN")+" kg</strong><span>volume logged · 30 days</span></div><div><strong>"+waterGoalDays+"/7</strong><span>water-goal days</span></div></div>"+
+      "<div class='analytics-charts-grid'>"+barGroup("Calories","calories","kcal","calorie")+barGroup("Protein","protein","g","protein")+barGroup("Water","water","L","water")+barGroup("Training","workouts","sessions","workout")+"</div>"+
+      "<p class='small-note'>Training volume is an estimate from logged reps × load. Unrecorded loads are not included. Nutrition trends reflect logged entries only, not meals you did not record.</p></section>";
+  }
+
   function renderProgress() {
     const weights=state.weighIns.slice().sort((a,b)=>a.date.localeCompare(b.date)),latest=weights[weights.length-1],previous=weights.length>1?weights[weights.length-2]:null;
     const delta=latest&&previous?round(latest.weight-previous.weight):null;
     const recent=weights.slice().reverse().slice(0,8);
     return "<div class='page-heading'><div><span class='eyebrow'>NOTICE THE LITTLE WINS</span><h1>Your progress</h1><p>Look at strength, measurements and habits together. One number never tells the whole story.</p></div><div class='heading-actions'><button class='btn btn-ghost' data-action='add-progress-photo'>＋ Progress photo</button><button class='btn btn-secondary' data-action='add-measurements'>＋ Body measurements</button><button class='btn btn-primary' data-action='add-weight'>＋ Weigh-in</button></div></div>"+
       "<div class='progress-summary'><div class='progress-tile'><span>Latest weight</span><strong>"+(latest?round(latest.weight)+" "+safe(state.profile.unit):"—")+"</strong><small>"+(latest?prettyDate(latest.date):"No weigh-ins yet")+"</small></div><div class='progress-tile'><span>Change from previous</span><strong>"+(delta===null?"—":(delta>0?"+":"")+delta+" "+safe(state.profile.unit))+"</strong><small>"+(delta===null?"Add another check-in to compare":"Latest vs previous")+"</small></div><div class='progress-tile'><span>Sessions logged</span><strong>"+state.workouts.length+"</strong><small>All-time training history</small></div></div>"+
-      "<section class='panel' style='margin-top:16px'><div class='panel-head'><div><h2>Weight trend</h2><div class='panel-sub'>Most recent 12 weigh-ins · "+safe(state.profile.unit)+"</div></div><span class='tag'>PROGRESS</span></div><div class='chart-wrap'>"+weightChart(weights)+"</div></section>"+
+      "<section class='panel' style='margin-top:16px'><div class='panel-head'><div><h2>Weight trend</h2><div class='panel-sub'>Most recent 12 weigh-ins · "+safe(state.profile.unit)+"</div></div><span class='tag'>PROGRESS</span></div><div class='chart-wrap'>"+weightChart(weights)+"</div></section>"+renderAdvancedAnalytics()+
       "<div class='grid progress-two-col'><section class='panel'><div class='panel-head'><div><h2>Body measurements</h2><div class='panel-sub'>Track waist, chest, arms and thigh in centimetres.</div></div><button class='inline-link' data-action='add-measurements'>＋ Add</button></div>"+measurementSummary()+"</section>"+renderWeeklyInsights()+"</div>"+
       "<section class='panel'><div class='panel-head'><div><h2>Weigh-in history</h2><div class='panel-sub'>Consistent conditions make comparisons more useful.</div></div></div>"+(recent.length?"<div class='table-scroll'><table class='data-table'><thead><tr><th>DATE</th><th>WEIGHT</th><th>NOTE</th><th></th></tr></thead><tbody>"+recent.map(x=>"<tr><td>"+prettyDate(x.date,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+"</td><td><strong>"+round(x.weight)+" "+safe(state.profile.unit)+"</strong></td><td>"+safe(x.note||"—")+"</td><td><button class='inline-link' data-action='delete-weight' data-id='"+safe(x.id)+"'>Remove</button></td></tr>").join("")+"</tbody></table></div>":emptyState("⌁","Your progress starts here","Add a weigh-in to create your first trend line.","Add weigh-in","add-weight"))+"</section>"+
       (state.measurements.length?"<section class='panel'><div class='panel-head'><div><h2>Measurement history</h2><div class='panel-sub'>Saved body check-ins</div></div></div><div class='table-scroll'><table class='data-table'><thead><tr><th>DATE</th><th>WAIST</th><th>CHEST</th><th>ARMS</th><th>THIGH</th><th></th></tr></thead><tbody>"+state.measurements.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(x=>"<tr><td>"+prettyDate(x.date)+"</td><td>"+(x.waist||"—")+"</td><td>"+(x.chest||"—")+"</td><td>"+(x.arms||"—")+"</td><td>"+(x.thigh||"—")+"</td><td><button class='inline-link' data-action='delete-measurement' data-id='"+safe(x.id)+"'>Remove</button></td></tr>").join("")+"</tbody></table></div></section>":"")+
@@ -509,6 +562,42 @@
       (rows.length?"<div class='reminder-list'>"+rows.map(r=>"<article class='reminder-item "+(r.enabled?"":"is-disabled")+"'><div class='list-icon'>"+({Water:"♧",Meal:"◉",Workout:"↗",Supplements:"✳",Other:"◷"}[r.category]||"◷")+"</div><div class='reminder-copy'><strong>"+safe(r.title)+"</strong><span>"+safe(r.category)+" · "+(r.frequency==="weekdays"?"Weekdays":r.frequency==="once"?"Once · "+prettyDate(r.date):"Every day")+"</span></div><div class='reminder-time'>"+safe(r.time)+"<small>"+(r.enabled?"Active":"Paused")+"</small></div><button class='btn btn-ghost btn-small' data-action='toggle-reminder' data-id='"+safe(r.id)+"'>"+(r.enabled?"Pause":"Resume")+"</button><button class='icon-button' data-action='delete-reminder' data-id='"+safe(r.id)+"'>×</button></article>").join("")+"</div>":emptyState("◷","No reminders yet","Add reminders for the habits you want to keep.","＋ Add reminder","add-reminder"))+"</section>";
   }
 
+  function habitCompletedOn(day,id) {
+    const manual=state.habitChecks[day]||{};
+    if(id==="water")return num(state.waterByDate[day])>=num(state.targets.water)&&num(state.targets.water)>0;
+    if(id==="protein")return nutritionTotals(state.meals.filter(x=>x.date===day)).protein>=num(state.targets.protein)&&num(state.targets.protein)>0;
+    if(id==="workout")return state.workouts.some(x=>x.date===day);
+    if(id==="food")return state.meals.filter(x=>x.date===day).length>=3;
+    return Boolean(manual[id]);
+  }
+  function habitStreak(id) {
+    let streak=0;
+    for(let i=0;i<90;i++){const d=new Date();d.setDate(d.getDate()-i);if(habitCompletedOn(dateKey(d),id))streak++;else break;}
+    return streak;
+  }
+  function renderHabits() {
+    const definitions=[
+      {id:"water",title:"Hit water target",detail:"Reach "+Math.round(num(state.targets.water))+" ml of water",icon:"💧",automatic:true},
+      {id:"protein",title:"Reach protein goal",detail:"Log "+round(num(state.targets.protein))+" g of protein",icon:"✳",automatic:true},
+      {id:"workout",title:"Move your body",detail:"Log a workout or training session",icon:"↗",automatic:true},
+      {id:"food",title:"Track your meals",detail:"Log at least 3 meals or snacks",icon:"◉",automatic:true},
+      {id:"sleep",title:"7+ hours sleep",detail:"Mark this when you get enough sleep",icon:"☾",automatic:false},
+      {id:"mobility",title:"Mobility or stretching",detail:"A few minutes of comfortable movement",icon:"⌁",automatic:false},
+      {id:"fruitveg",title:"Fruit or vegetables",detail:"Include a fruit or vegetable serving",icon:"✿",automatic:false}
+    ];
+    const today=dateKey(),done=definitions.filter(x=>habitCompletedOn(today,x.id)).length;
+    const days=lastSevenDays();
+    return "<div class='page-heading'><div><span class='eyebrow'>CONSISTENCY BUILDS RESULTS</span><h1>Habit tracker</h1><p>Automatic habits read your FitCheck logs. Manual habits are yours to tick off.</p></div><div class='heading-actions'><span class='tag'>"+done+" / "+definitions.length+" TODAY</span></div></div>"+
+      "<section class='panel habit-summary-panel'><div><span class='eyebrow'>TODAY'S CONSISTENCY</span><h2>"+Math.round(done/definitions.length*100)+"% completed</h2><p>"+done+" habits completed today. Aim for steady, repeatable routines.</p></div><div class='habit-summary-ring'><strong>"+done+"/"+definitions.length+"</strong><span>habits</span></div></section>"+
+      "<section class='habit-card-grid'>"+definitions.map(h=>{
+        const complete=habitCompletedOn(today,h.id),streak=habitStreak(h.id);
+        const week=days.map(d=>({label:d.label,done:habitCompletedOn(d.key,h.id)}));
+        const action=h.automatic?(h.id==="water"?"<button class='btn btn-ghost btn-small' data-action='add-water' data-ml='250'>＋ 250 ml</button>":h.id==="workout"?"<button class='btn btn-ghost btn-small' data-action='add-workout'>Log workout</button>":"<button class='btn btn-ghost btn-small' data-action='add-meal'>Log entry</button>"):"<button class='btn "+(complete?"btn-secondary":"btn-primary")+" btn-small' data-action='toggle-habit' data-id='"+h.id+"'>"+(complete?"✓ Completed":"Mark done")+"</button>";
+        return "<article class='panel habit-card "+(complete?"habit-complete":"")+"'><div class='habit-card-top'><span class='habit-icon'>"+h.icon+"</span><span class='habit-status'>"+(complete?"DONE":"IN PROGRESS")+"</span></div><h3>"+h.title+"</h3><p>"+h.detail+"</p><div class='habit-streak'><strong>🔥 "+streak+"</strong><span>day streak</span></div><div class='habit-week-strip'>"+week.map(d=>"<span class='"+(d.done?"done":"")+"' title='"+d.label+"'>"+d.label+"</span>").join("")+"</div><div class='habit-card-footer'>"+action+"<small>"+(h.automatic?"Auto-tracked":"Manual check-in")+"</small></div></article>";
+      }).join("")+"</section>"+
+      "<section class='panel habit-note'><strong>Keep it realistic.</strong><p>Workout and protein habits are based on entries you actually log. Rest days are valid. The workout habit is a consistency signal, not a requirement to train every day.</p></section>";
+  }
+
   function renderSettings() {
     const p=state.profile,t=state.targets;
     return "<div class='page-heading'><div><span class='eyebrow'>MAKE IT YOURS</span><h1>Settings</h1><p>Profile, daily targets, appearance and data backups.</p></div></div>"+
@@ -524,7 +613,7 @@
   }
 
   function render() {
-    const labels={dashboard:"Overview",workouts:"Workouts",nutrition:"Nutrition",progress:"Progress",reminders:"Reminders",settings:"Settings",ai:"AI Coach"};
+    const labels={dashboard:"Overview",workouts:"Workouts",nutrition:"Nutrition",progress:"Progress",habits:"Habits",reminders:"Reminders",settings:"Settings",ai:"AI Coach"};
     if(!labels[currentPage])currentPage="dashboard";
     document.body.classList.toggle("theme-light",state.theme==="light");
     $("#crumb-current").textContent=labels[currentPage];
@@ -536,7 +625,7 @@
     $("#today-label").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
     const themeButton=$("#theme-toggle");
     if(themeButton){themeButton.textContent=state.theme==="dark"?"☼":"☾";themeButton.title=state.theme==="dark"?"Switch to light theme":"Switch to dark theme";}
-    const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,reminders:renderReminders,settings:renderSettings,ai:()=>window.FitCheckAI?.renderPage?.() || "<section class='panel'>AI Coach is loading. Please try again.</section>"};
+    const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,habits:renderHabits,reminders:renderReminders,settings:renderSettings,ai:()=>window.FitCheckAI?.renderPage?.() || "<section class='panel'>AI Coach is loading. Please try again.</section>"};
     $("#view-root").innerHTML=views[currentPage]();
     if(currentPage==="settings" && window.FitCheckCloud && window.FitCheckCloud.refreshStatus) window.FitCheckCloud.refreshStatus();
   }
@@ -572,7 +661,7 @@
       "<div class='form-field'><label>Serving description</label><input name='serving' value='1 serving' maxlength='30'></div>"+["calories","protein","carbs","fat"].map(k=>"<div class='form-field'><label>"+({calories:"Calories (kcal)",protein:"Protein (g)",carbs:"Carbs (g)",fat:"Fat (g)"}[k])+"</label><input name='"+k+"' type='number' min='0' step='0.1' required></div>").join("")+"</div><div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>Save food</button></div></form>";
   }
   function planMealForm() {
-    return "<form id='plan-meal-form'><div class='form-grid'><div class='form-field full'><label>Meal name</label><input name='name' required maxlength='60' placeholder='e.g. Dal, rice and curd'></div><div class='form-field'><label>Date</label><input name='date' type='date' min='"+dateKey()+"' value='"+dateKey()+"' required></div><div class='form-field'><label>Time</label><input name='time' type='time' value='19:00'></div><div class='form-field full'><label>Meal type</label><select name='category'><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select></div></div><div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>Add to plan</button></div></form>";
+    return "<form id='plan-meal-form'><div class='form-grid'><div class='form-field full'><label>Meal name</label><input name='name' required maxlength='60' placeholder='e.g. Dal, rice and curd'></div><div class='form-field'><label>Date</label><input name='date' type='date' min='"+dateKey()+"' value='"+dateKey()+"' required></div><div class='form-field'><label>Time</label><input name='time' type='time' value='19:00'></div><div class='form-field full'><label>Meal type</label><select name='category'><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select></div><div class='form-field'><label>Calories (optional)</label><input name='calories' type='number' min='0' step='1' placeholder='kcal'></div><div class='form-field'><label>Protein (g)</label><input name='protein' type='number' min='0' step='0.1' placeholder='Optional'></div><div class='form-field'><label>Carbs (g)</label><input name='carbs' type='number' min='0' step='0.1' placeholder='Optional'></div><div class='form-field'><label>Fat (g)</label><input name='fat' type='number' min='0' step='0.1' placeholder='Optional'></div></div><p class='small-note'>Macros are optional. Add estimates to see how a planned meal fits your targets before logging it.</p><div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>Add to plan</button></div></form>";
   }
   function addCustomFood(form) {
     const v=formValues(form),food={id:makeId(),name:v.name.trim(),serving:v.serving||"1 serving",calories:num(v.calories),protein:num(v.protein),carbs:num(v.carbs),fat:num(v.fat)};
@@ -662,7 +751,7 @@
           meals:Array.isArray(d.meals)?d.meals:[],workouts:Array.isArray(d.workouts)?d.workouts:[],weighIns:Array.isArray(d.weighIns)?d.weighIns:[],
           waterByDate:d.waterByDate||{},reminders:Array.isArray(d.reminders)?d.reminders:[],routines:Array.isArray(d.routines)?d.routines:[],
           savedMeals:Array.isArray(d.savedMeals)?d.savedMeals:[],customFoods:Array.isArray(d.customFoods)?d.customFoods:[],
-          plannedMeals:Array.isArray(d.plannedMeals)?d.plannedMeals:[],measurements:Array.isArray(d.measurements)?d.measurements:[],progressPhotos:Array.isArray(d.progressPhotos)?d.progressPhotos:[],theme:d.theme==="light"?"light":"dark"};
+          plannedMeals:Array.isArray(d.plannedMeals)?d.plannedMeals:[],measurements:Array.isArray(d.measurements)?d.measurements:[],progressPhotos:Array.isArray(d.progressPhotos)?d.progressPhotos:[],habitChecks:d.habitChecks&&typeof d.habitChecks==="object"?d.habitChecks:{},theme:d.theme==="light"?"light":"dark"};
         saveState();render();toast("Backup imported.");
       }catch(e){toast("That file is not a valid FitCheck backup.");}
     };
@@ -676,7 +765,7 @@
     saveState();render();toast(p.name+" added to today's diary.");
   }
   function saveCustomFood(form) {const v=formValues(form);state.customFoods.push({id:makeId(),name:v.name.trim(),serving:v.serving||"1 serving",calories:num(v.calories),protein:num(v.protein),carbs:num(v.carbs),fat:num(v.fat)});saveState();closeModal();render();toast("Custom food saved.");}
-  function savePlannedMeal(form) {const v=formValues(form);state.plannedMeals.push({id:makeId(),name:v.name.trim(),date:v.date,time:v.time,category:v.category});saveState();closeModal();render();toast("Meal added to your planner.");}
+  function savePlannedMeal(form) {const v=formValues(form);state.plannedMeals.push({id:makeId(),name:v.name.trim(),date:v.date,time:v.time,category:v.category,calories:num(v.calories),protein:num(v.protein),carbs:num(v.carbs),fat:num(v.fat)});saveState();closeModal();render();toast("Meal added to your planner.");}
   function saveMeasurements(form) {
     const v=formValues(form),item={id:makeId(),date:v.date,note:v.note.trim(),waist:num(v.waist)||null,chest:num(v.chest)||null,arms:num(v.arms)||null,thigh:num(v.thigh)||null};
     if(!item.waist&&!item.chest&&!item.arms&&!item.thigh){toast("Enter at least one measurement.");return;}
