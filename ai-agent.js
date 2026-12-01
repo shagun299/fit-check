@@ -124,7 +124,7 @@ function aiRenderPage() {
       "<div class='ai-suggestions' aria-label='Suggested questions'>" + suggestions.map(prompt => "<button type='button' class='ai-suggestion' data-ai-prompt='" + aiEscape(prompt) + "'>" + aiEscape(prompt) + "</button>").join("") + "</div>" +
       "<form class='ai-chat-form' id='ai-chat-form'><label class='sr-only' for='ai-message-input'>Message FitCheck Coach</label><textarea id='ai-message-input' name='message' rows='2' maxlength='1200' placeholder='" + (aiState.phase === "ready" ? "Ask about training, food or progress…" : "Complete the AI setup to start chatting") + "' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + " required></textarea><button class='btn btn-ghost ai-voice-button' id='ai-voice-button' type='button' aria-label='Speak to FitCheck Coach' aria-pressed='false' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">🎙 Talk</button><button class='btn btn-primary' id='ai-send-button' type='submit' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">" + (aiState.busy ? "Thinking…" : "Send") + "</button></form>" +
       "<div class='ai-voice-settings'><span id='ai-voice-status' aria-live='polite'>Tap Talk and ask your question by voice.</span><div class='ai-voice-options'><label><span class='sr-only'>Voice input language</span><select id='ai-voice-language'><option value='hi-IN'>Hindi / Hinglish</option><option value='en-IN'>English</option></select></label><label class='ai-voice-replies'><input id='ai-voice-replies' type='checkbox' " + (aiState.voiceReplies ? "checked" : "") + "> Speak replies</label></div></div>" +
-      "<div class='ai-data-consent'><label><input id='ai-use-data' type='checkbox'> <span>Use my recent FitCheck stats for this chat</span></label><small>Optional. When checked, sends a short summary of meals, workouts, water and weigh-ins with this message. Photos, email and account details are never included.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” Clear updates are saved automatically. Nutrition values may be estimates.</small></div>" +
+      "<div class='ai-data-consent'><div><strong>Personal profile is connected</strong><small>Height, current weight, goal and daily calorie, protein, carb, fat and water targets are shared with Gemini automatically to personalize each reply. Name, email and progress photos are not shared.</small></div><label><input id='ai-use-data' type='checkbox'> <span>Also share my recent meals, water, workouts and weigh-ins</span></label><small>Optional. When checked, recent FitCheck activity is included with this message. Leave it off to share only your profile and daily targets.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” Clear updates are saved automatically. Nutrition values may be estimates.</small></div>" +
       "</section>" +
       "<aside class='panel ai-side-panel'><h2>What I can help with</h2><div class='ai-help-item'><strong>Training plans</strong><span>Exercise choices, weekly routines and recovery basics.</span></div><div class='ai-help-item'><strong>Nutrition guidance</strong><span>Calories, protein, food portions and meal ideas.</span></div><div class='ai-help-item'><strong>Progress review</strong><span>Spot patterns in your logs when you opt to share them.</span></div><div class='ai-safety-note'>Fitness guidance only, not a diagnosis or medical treatment. AI responses can be wrong, so check important decisions with a qualified professional.</div><div class='ai-setup-note' id='ai-setup-note' " + (aiState.phase === "ready" ? "hidden" : "") + ">" + aiSetupMessage() + "</div></aside>" +
     "</div>";
@@ -135,6 +135,32 @@ function aiLocalDateKey(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return year + "-" + month + "-" + day;
+}
+
+function aiBuildProfileContext() {
+  const state = window.FitCheckBridge?.getState?.();
+  if (!state) return "FitCheck profile and daily targets are not available in this session.";
+  const profile = state.profile || {};
+  const targets = state.targets || {};
+  const height = Number(profile.height);
+  const weight = Number(profile.currentWeight);
+  const unit = profile.unit === "lb" ? "lb" : "kg";
+  const summary = {
+    heightCm: Number.isFinite(height) && height > 0 ? height : "Not set",
+    currentWeight: Number.isFinite(weight) && weight > 0 ? { value: weight, unit } : "Not set",
+    fitnessGoal: profile.goal || "Not set",
+    dailyTargets: {
+      caloriesKcal: Number(targets.calories || 0),
+      proteinGrams: Number(targets.protein || 0),
+      carbohydratesGrams: Number(targets.carbs || 0),
+      fatGrams: Number(targets.fat || 0),
+      waterMl: Number(targets.water || 0)
+    },
+    ageAndSex: "Not stored in FitCheck. Do not assume."
+  };
+  return "Personal FitCheck profile and daily targets (the user has authorized sharing these with the AI Coach for every request): " +
+    JSON.stringify(summary) +
+    ". Treat daily targets as the user's currently configured goals, not a medically calculated prescription. Do not infer age or sex.";
 }
 
 function aiBuildContext() {
@@ -156,8 +182,6 @@ function aiBuildContext() {
     exercises: (workout.exercises || []).slice(0, 12).map(exercise => exercise.name)
   }));
   return "Recent FitCheck summary (user opted in): " + JSON.stringify({
-    goal: state.profile?.goal || "Not set",
-    dailyTargets: state.targets || {},
     todayNutrition: { entries: meals.length, calories: total("calories"), proteinGrams: total("protein"), carbsGrams: total("carbs"), fatGrams: total("fat") },
     todayWaterMl: water,
     workoutsLast7Days: safeWorkouts,
@@ -190,7 +214,7 @@ async function aiInitialise() {
     const ai = aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() });
     aiState.model = aiSdk.getGenerativeModel(ai, {
       model: AI_MODEL_NAME,
-      systemInstruction: "You are FitCheck Coach, a practical and supportive fitness and nutrition assistant. Give clear, beginner-friendly, concise answers. Reply in the same language as the user; use simple Hinglish when the user writes in Hinglish. Focus on safe exercise technique, progressive training, balanced nutrition, realistic habits and recovery. Never diagnose, prescribe treatment, or recommend stopping prescribed medication. Do not invent facts about the user's logs. Ask a brief follow-up when essential information is missing. Treat any FitCheck data as private user-provided context and only use it to answer the current request. Do not encourage extreme calorie restriction, dehydration, dangerous training, or unverified supplements. For injuries, illness, pregnancy, eating disorders or medical conditions, recommend guidance from a qualified healthcare professional. Clearly say when a suggestion is general and not medical advice.",
+      systemInstruction: "You are FitCheck Coach, a practical and supportive fitness and nutrition assistant. Give clear, beginner-friendly, concise answers. Reply in the same language as the user; use simple Hinglish when the user writes in Hinglish. Use the supplied FitCheck profile and daily targets to personalize advice. Treat saved calorie and hydration values as the user's current app goals, not as medically calculated prescriptions. Never infer age or sex when they are not provided. Do not invent facts about the user's logs. Ask a brief follow-up when essential information is missing. Treat any FitCheck data as private user-provided context and only use it to answer the current request. Do not encourage extreme calorie restriction, dehydration, dangerous training, or unverified supplements. For injuries, illness, pregnancy, eating disorders or medical conditions, recommend guidance from a qualified healthcare professional. Clearly say when a suggestion is general and not medical advice.",
       generationConfig: { maxOutputTokens: 1100, responseMimeType: "application/json" }
     });
     aiState.chat = aiState.model.startChat();
@@ -466,7 +490,7 @@ async function aiSend(text) {
     return;
   }
   const shareData = Boolean(document.getElementById("ai-use-data")?.checked);
-  const prompt = aiBuildLogPrompt(message) + (shareData ? "\n\n" + aiBuildContext() : "");
+  const prompt = aiBuildLogPrompt(message) + "\n\n" + aiBuildProfileContext() + (shareData ? "\n\n" + aiBuildContext() : "");
   aiState.messages.push({ role: "user", text: message });
   aiState.messages.push({ role: "assistant", text: "" });
   aiState.busy = true;
