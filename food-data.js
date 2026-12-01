@@ -127,7 +127,6 @@
     F("chikoo","Chikoo (sapota)","1 medium (100 g)",83,0.4,20.0,1.1,5.3,14.0,21,0.8,193,3,15,0,0,"🍈","Fruit"),
     F("flaxseeds","Ground flaxseeds","1 tbsp (10 g)",53,1.8,2.9,4.2,2.7,0.2,26,0.6,81,0,0,0,0,"🌱","Nuts & seeds"),
     F("chia-seeds","Chia seeds","1 tbsp (12 g)",58,2.0,5.0,3.7,4.1,0,76,0.9,49,0,0,0,0,"🌱","Nuts & seeds"),
-,
     U("usda-acorn-squash","Acorn Squash","1 cup, cubes (205 g)",115,2.3,29.9,0.3,9,0,90,1.9,896,43.1,22.1,0,0,"🥦","Vegetables",169293),
     U("usda-alfredo-sauce","Alfredo Sauce","1 cup (260 g)",390,5.5,4.6,39,0,2.3,172,0.1,101,356.2,0.5,1.3,0.2,"🥫","Condiments & sauces",2705809),
     U("usda-all-purpose-flour","All-Purpose Flour","1 cup (125 g)",455,12.9,95.4,1.2,3.4,0.3,19,5.8,134,0,0,0,0,"🌾","Grains",168894),
