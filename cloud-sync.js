@@ -32,7 +32,8 @@ function hasLocalData(value) {
     (d.profile && (d.profile.name || d.profile.height || d.profile.currentWeight)) ||
     ["meals","workouts","weighIns","reminders","routines","savedMeals","customFoods","plannedMeals","measurements","progressPhotos"]
       .some(key => Array.isArray(d[key]) && d[key].length) ||
-    (d.waterByDate && Object.keys(d.waterByDate).length)
+    (d.waterByDate && Object.keys(d.waterByDate).length) ||
+    (d.habitChecks && Object.keys(d.habitChecks).length)
   );
 }
 function mergeLists(localList, cloudList) {
@@ -52,7 +53,11 @@ function mergeStates(local, cloud) {
       return { ...localProfile, ...(cloudHasIdentity ? cloudProfile : {}) };
     })(),
     targets: { ...(a.targets || {}), ...(b.targets || {}) },
-    waterByDate: { ...(a.waterByDate || {}), ...(b.waterByDate || {}) }
+    waterByDate: { ...(a.waterByDate || {}), ...(b.waterByDate || {}) },
+    habitChecks: Object.keys({ ...(a.habitChecks || {}), ...(b.habitChecks || {}) }).reduce((out, day) => {
+      out[day] = { ...((a.habitChecks || {})[day] || {}), ...((b.habitChecks || {})[day] || {}) };
+      return out;
+    }, {})
   };
   ["meals","workouts","weighIns","reminders","routines","savedMeals","customFoods","plannedMeals","measurements","progressPhotos"]
     .forEach(key => { result[key] = mergeLists(a[key], b[key]); });
