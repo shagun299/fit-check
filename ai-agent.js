@@ -11,7 +11,13 @@ const aiState = {
   chat: null,
   busy: false,
   messages: [],
-  initPromise: null
+  initPromise: null,
+  recognition: null,
+  listening: false,
+  voiceTranscript: "",
+  voiceReplies: true,
+  speaking: false,
+  voiceError: ""
 };
 
 function aiEscape(value) {
@@ -33,6 +39,7 @@ function aiSetPhase(phase, status, error = "") {
   const note = document.getElementById("ai-setup-note");
   const input = document.getElementById("ai-message-input");
   const send = document.getElementById("ai-send-button");
+  const voiceButton = document.getElementById("ai-voice-button");
   if (statusNode) statusNode.textContent = status;
   if (dot) dot.dataset.state = phase;
   if (note) {
@@ -47,6 +54,13 @@ function aiSetPhase(phase, status, error = "") {
     send.disabled = phase !== "ready" || aiState.busy || !input?.value.trim();
     send.textContent = aiState.busy ? "Thinking…" : "Send";
   }
+  if (voiceButton) {
+    voiceButton.disabled = phase !== "ready" || aiState.busy;
+    voiceButton.textContent = aiState.listening ? "Stop" : "🎙 Talk";
+    voiceButton.setAttribute("aria-pressed", String(aiState.listening));
+    voiceButton.classList.toggle("is-listening", aiState.listening);
+  }
+  aiUpdateVoiceStatus();
 }
 
 function aiSetupMessage() {
@@ -107,7 +121,8 @@ function aiRenderPage() {
       "<div class='ai-chat-header'><div><div class='ai-chat-title'>FitCheck Coach</div><div class='ai-status-line'><span class='ai-status-dot' id='ai-status-dot' data-state='" + aiEscape(aiState.phase) + "'></span><span id='ai-status-text'>" + aiEscape(aiState.status) + "</span></div></div><button class='btn btn-ghost btn-small' type='button' id='ai-clear-button' " + (!aiState.messages.length || aiState.busy ? "disabled" : "") + ">Clear chat</button></div>" +
       "<div class='ai-messages' id='ai-messages' aria-live='polite' aria-relevant='additions text'>" + messages + (aiState.busy ? "<div class='ai-message assistant'><div class='ai-message-label'>FITCHECK COACH</div><div class='ai-message-bubble ai-typing'>Thinking<span></span><span></span><span></span></div></div>" : "") + "</div>" +
       "<div class='ai-suggestions' aria-label='Suggested questions'>" + suggestions.map(prompt => "<button type='button' class='ai-suggestion' data-ai-prompt='" + aiEscape(prompt) + "'>" + aiEscape(prompt) + "</button>").join("") + "</div>" +
-      "<form class='ai-chat-form' id='ai-chat-form'><label class='sr-only' for='ai-message-input'>Message FitCheck Coach</label><textarea id='ai-message-input' name='message' rows='2' maxlength='1200' placeholder='" + (aiState.phase === "ready" ? "Ask about training, food or progress…" : "Complete the AI setup to start chatting") + "' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + " required></textarea><button class='btn btn-primary' id='ai-send-button' type='submit' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">" + (aiState.busy ? "Thinking…" : "Send") + "</button></form>" +
+      "<form class='ai-chat-form' id='ai-chat-form'><label class='sr-only' for='ai-message-input'>Message FitCheck Coach</label><textarea id='ai-message-input' name='message' rows='2' maxlength='1200' placeholder='" + (aiState.phase === "ready" ? "Ask about training, food or progress…" : "Complete the AI setup to start chatting") + "' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + " required></textarea><button class='btn btn-ghost ai-voice-button' id='ai-voice-button' type='button' aria-label='Speak to FitCheck Coach' aria-pressed='false' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">🎙 Talk</button><button class='btn btn-primary' id='ai-send-button' type='submit' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">" + (aiState.busy ? "Thinking…" : "Send") + "</button></form>" +
+      "<div class='ai-voice-settings'><span id='ai-voice-status' aria-live='polite'>Tap Talk and ask your question by voice.</span><div class='ai-voice-options'><label><span class='sr-only'>Voice input language</span><select id='ai-voice-language'><option value='hi-IN'>Hindi / Hinglish</option><option value='en-IN'>English</option></select></label><label class='ai-voice-replies'><input id='ai-voice-replies' type='checkbox' " + (aiState.voiceReplies ? "checked" : "") + "> Speak replies</label></div></div>" +
       "<div class='ai-data-consent'><label><input id='ai-use-data' type='checkbox'> <span>Use my recent FitCheck stats for this chat</span></label><small>Optional. When checked, sends a short summary of meals, workouts, water and weigh-ins with this message. It remains in this chat until you clear it. Photos, email and account details are never included.</small></div>" +
       "</section>" +
       "<aside class='panel ai-side-panel'><h2>What I can help with</h2><div class='ai-help-item'><strong>Training plans</strong><span>Exercise choices, weekly routines and recovery basics.</span></div><div class='ai-help-item'><strong>Nutrition guidance</strong><span>Calories, protein, food portions and meal ideas.</span></div><div class='ai-help-item'><strong>Progress review</strong><span>Spot patterns in your logs when you opt to share them.</span></div><div class='ai-safety-note'>Fitness guidance only, not a diagnosis or medical treatment. AI responses can be wrong, so check important decisions with a qualified professional.</div><div class='ai-setup-note' id='ai-setup-note' " + (aiState.phase === "ready" ? "hidden" : "") + ">" + aiSetupMessage() + "</div></aside>" +
@@ -196,6 +211,121 @@ function aiFriendlyError(error) {
   return message.slice(0, 360);
 }
 
+
+function aiUpdateVoiceStatus(message = "") {
+  const node = document.getElementById("ai-voice-status");
+  if (!node) return;
+  if (message) node.textContent = message;
+  else if (aiState.listening) node.textContent = "Listening… speak now";
+  else if (aiState.speaking) node.textContent = "Speaking your answer…";
+  else if (aiState.voiceError) node.textContent = aiState.voiceError;
+  else node.textContent = "Tap Talk and ask your question by voice.";
+}
+
+function aiStopSpeaking() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  aiState.speaking = false;
+  aiUpdateVoiceStatus();
+}
+
+function aiSpeakAnswer(text) {
+  if (!aiState.voiceReplies || !("speechSynthesis" in window) || !text) return;
+  aiStopSpeaking();
+  const language = document.getElementById("ai-voice-language")?.value || "hi-IN";
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = /[\\u0900-\\u097F]/.test(text) ? "hi-IN" : language;
+  utterance.rate = 1;
+  utterance.pitch = 1;
+  utterance.onstart = () => {
+    aiState.speaking = true;
+    aiUpdateVoiceStatus();
+  };
+  utterance.onend = () => {
+    aiState.speaking = false;
+    aiUpdateVoiceStatus("Done speaking. Tap Talk to ask another question.");
+  };
+  utterance.onerror = () => {
+    aiState.speaking = false;
+    aiUpdateVoiceStatus("Voice playback is unavailable on this device.");
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+function aiStartVoiceInput() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    aiState.voiceError = "Voice input is not supported in this browser. Try the latest Chrome.";
+    aiUpdateVoiceStatus();
+    return;
+  }
+  if (aiState.listening || aiState.busy) return;
+  aiStopSpeaking();
+  try {
+    const recognition = new Recognition();
+    recognition.lang = document.getElementById("ai-voice-language")?.value || "hi-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    aiState.recognition = recognition;
+    aiState.voiceTranscript = "";
+    aiState.voiceError = "";
+    aiState.listening = true;
+    aiSetPhase("ready", "Listening…");
+    aiUpdateVoiceStatus();
+
+    recognition.onresult = event => {
+      const transcript = Array.from(event.results || [])
+        .filter(result => result.isFinal)
+        .map(result => result[0]?.transcript || "")
+        .join(" ")
+        .trim();
+      if (transcript) aiState.voiceTranscript = transcript;
+    };
+    recognition.onerror = event => {
+      const errors = {
+        "not-allowed": "Microphone permission denied. Allow mic access in Chrome.",
+        "service-not-allowed": "Speech service is blocked by the browser.",
+        "no-speech": "No speech detected. Tap Talk and try again.",
+        "network": "Voice recognition needs a working internet connection.",
+        "audio-capture": "No microphone was found. Check your device input."
+      };
+      aiState.voiceError = errors[event.error] || "Voice input stopped. Please try again.";
+      aiUpdateVoiceStatus();
+    };
+    recognition.onend = () => {
+      aiState.listening = false;
+      aiState.recognition = null;
+      aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
+      const transcript = aiState.voiceTranscript.trim();
+      aiState.voiceTranscript = "";
+      if (transcript) {
+        const input = document.getElementById("ai-message-input");
+        if (input) input.value = transcript;
+        aiUpdateVoiceStatus("Heard: " + transcript);
+        aiSend(transcript);
+      } else if (!aiState.voiceError) {
+        aiUpdateVoiceStatus("I didn't catch that. Tap Talk and try again.");
+      }
+    };
+    recognition.start();
+  } catch (error) {
+    aiState.listening = false;
+    aiState.recognition = null;
+    aiState.voiceError = "Could not start the microphone. Check browser permission and try again.";
+    aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
+    aiUpdateVoiceStatus();
+  }
+}
+
+function aiToggleVoiceInput() {
+  if (aiState.listening && aiState.recognition) {
+    aiUpdateVoiceStatus("Finishing your voice message…");
+    aiState.recognition.stop();
+    return;
+  }
+  aiStartVoiceInput();
+}
+
 async function aiSend(text) {
   const message = String(text || "").trim().slice(0, 1200);
   if (!message || aiState.busy) return;
@@ -228,6 +358,7 @@ async function aiSend(text) {
       const liveReply = aiState.messages[aiState.messages.length - 1];
       if (liveReply?.role === "assistant") liveReply.text = answer;
     }
+    aiSpeakAnswer(answer);
   } catch (error) {
     console.error("FitCheck AI request:", error);
     const lastMessage = aiState.messages[aiState.messages.length - 1];
@@ -252,6 +383,10 @@ document.addEventListener("submit", event => {
 });
 
 document.addEventListener("click", event => {
+  if (event.target.closest("#ai-voice-button")) {
+    aiToggleVoiceInput();
+    return;
+  }
   const promptButton = event.target.closest("[data-ai-prompt]");
   if (promptButton) {
     aiSend(promptButton.dataset.aiPrompt);
@@ -262,6 +397,13 @@ document.addEventListener("click", event => {
     aiState.messages = [];
     if (aiState.model) aiState.chat = aiState.model.startChat();
     aiRenderMessages();
+  }
+});
+
+document.addEventListener("change", event => {
+  if (event.target?.id === "ai-voice-replies") {
+    aiState.voiceReplies = Boolean(event.target.checked);
+    if (!aiState.voiceReplies) aiStopSpeaking();
   }
 });
 
