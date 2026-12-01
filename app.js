@@ -908,7 +908,7 @@
     return Number.isNaN(parsed.getTime())||dateKey(parsed)!==key?dateKey():key;
   }
   function addAIEntries(actions) {
-    const beforeState=clone(state);
+    const beforeState={meals:clone(state.meals),workouts:clone(state.workouts),waterByDate:clone(state.waterByDate)};
     const result={meals:0,waterMl:0,waterEntries:0,workoutSessions:0,exercises:0,unmeasuredExercises:0,skipped:0,canUndo:false};
     if(!Array.isArray(actions))return result;
     let changed=false;
@@ -1005,7 +1005,7 @@
       result.skipped++;
     }
     if(changed){
-      lastAIUndo={before:beforeState,after:JSON.stringify(state)};
+      lastAIUndo={before:beforeState,after:JSON.stringify({meals:state.meals,workouts:state.workouts,waterByDate:state.waterByDate})};
       result.canUndo=true;
       saveState();
       if(currentPage!=="ai")render();
@@ -1021,10 +1021,13 @@
   }
   function undoLastAIEntries() {
     if(!lastAIUndo)return false;
-    if(JSON.stringify(state)!==lastAIUndo.after){lastAIUndo=null;return false;}
+    const currentLog=JSON.stringify({meals:state.meals,workouts:state.workouts,waterByDate:state.waterByDate});
+    if(currentLog!==lastAIUndo.after){lastAIUndo=null;return false;}
     const snapshot=lastAIUndo.before;
     lastAIUndo=null;
-    state=clone(snapshot);
+    state.meals=clone(snapshot.meals);
+    state.workouts=clone(snapshot.workouts);
+    state.waterByDate=clone(snapshot.waterByDate);
     const saved=saveState();
     if(!saved)return false;
     if(currentPage!=="ai")render();
