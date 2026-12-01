@@ -84,7 +84,7 @@ function aiRenderMessages() {
   const target = document.getElementById("ai-messages");
   if (!target) return;
   if (!aiState.messages.length && !aiState.busy) {
-    target.innerHTML = "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask a question about exercise, food or your fitness routine. I can also review your recent FitCheck stats when you choose to share them.</p></div>";
+    target.innerHTML = "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. Clear food, water and completed-workout updates can be saved to your FitCheck log automatically.</p></div>";
   } else {
     target.innerHTML = aiState.messages.map(message => {
       const pending = message.role !== "user" && !message.text && aiState.busy;
@@ -115,7 +115,7 @@ function aiRenderPage() {
         "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
         "<div class='ai-message-bubble'>" + aiRenderText(message.text) + "</div></article>"
       ).join("")
-    : "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask a question about exercise, food or your fitness routine. I can also review your recent FitCheck stats when you choose to share them.</p></div>";
+    : "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. Clear food, water and completed-workout updates can be saved to your FitCheck log automatically.</p></div>";
   return "<div class='page-heading'><div><span class='eyebrow'>YOUR PERSONAL FITNESS ASSISTANT</span><h1>AI Coach</h1><p>Clear answers for training, nutrition and everyday progress.</p></div></div>" +
     "<div class='ai-coach-layout'>" +
     "<section class='panel ai-chat-panel'>" +
@@ -124,7 +124,7 @@ function aiRenderPage() {
       "<div class='ai-suggestions' aria-label='Suggested questions'>" + suggestions.map(prompt => "<button type='button' class='ai-suggestion' data-ai-prompt='" + aiEscape(prompt) + "'>" + aiEscape(prompt) + "</button>").join("") + "</div>" +
       "<form class='ai-chat-form' id='ai-chat-form'><label class='sr-only' for='ai-message-input'>Message FitCheck Coach</label><textarea id='ai-message-input' name='message' rows='2' maxlength='1200' placeholder='" + (aiState.phase === "ready" ? "Ask about training, food or progress…" : "Complete the AI setup to start chatting") + "' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + " required></textarea><button class='btn btn-ghost ai-voice-button' id='ai-voice-button' type='button' aria-label='Speak to FitCheck Coach' aria-pressed='false' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">🎙 Talk</button><button class='btn btn-primary' id='ai-send-button' type='submit' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">" + (aiState.busy ? "Thinking…" : "Send") + "</button></form>" +
       "<div class='ai-voice-settings'><span id='ai-voice-status' aria-live='polite'>Tap Talk and ask your question by voice.</span><div class='ai-voice-options'><label><span class='sr-only'>Voice input language</span><select id='ai-voice-language'><option value='hi-IN'>Hindi / Hinglish</option><option value='en-IN'>English</option></select></label><label class='ai-voice-replies'><input id='ai-voice-replies' type='checkbox' " + (aiState.voiceReplies ? "checked" : "") + "> Speak replies</label></div></div>" +
-      "<div class='ai-data-consent'><label><input id='ai-use-data' type='checkbox'> <span>Use my recent FitCheck stats for this chat</span></label><small>Optional. When checked, sends a short summary of meals, workouts, water and weigh-ins with this message. It remains in this chat until you clear it. Photos, email and account details are never included.</small></div>" +
+      "<div class='ai-data-consent'><label><input id='ai-use-data' type='checkbox'> <span>Use my recent FitCheck stats for this chat</span></label><small>Optional. When checked, sends a short summary of meals, workouts, water and weigh-ins with this message. Photos, email and account details are never included.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” Clear updates are saved automatically. Nutrition values may be estimates.</small></div>" +
       "</section>" +
       "<aside class='panel ai-side-panel'><h2>What I can help with</h2><div class='ai-help-item'><strong>Training plans</strong><span>Exercise choices, weekly routines and recovery basics.</span></div><div class='ai-help-item'><strong>Nutrition guidance</strong><span>Calories, protein, food portions and meal ideas.</span></div><div class='ai-help-item'><strong>Progress review</strong><span>Spot patterns in your logs when you opt to share them.</span></div><div class='ai-safety-note'>Fitness guidance only, not a diagnosis or medical treatment. AI responses can be wrong, so check important decisions with a qualified professional.</div><div class='ai-setup-note' id='ai-setup-note' " + (aiState.phase === "ready" ? "hidden" : "") + ">" + aiSetupMessage() + "</div></aside>" +
     "</div>";
@@ -191,7 +191,7 @@ async function aiInitialise() {
     aiState.model = aiSdk.getGenerativeModel(ai, {
       model: AI_MODEL_NAME,
       systemInstruction: "You are FitCheck Coach, a practical and supportive fitness and nutrition assistant. Give clear, beginner-friendly, concise answers. Reply in the same language as the user; use simple Hinglish when the user writes in Hinglish. Focus on safe exercise technique, progressive training, balanced nutrition, realistic habits and recovery. Never diagnose, prescribe treatment, or recommend stopping prescribed medication. Do not invent facts about the user's logs. Ask a brief follow-up when essential information is missing. Treat any FitCheck data as private user-provided context and only use it to answer the current request. Do not encourage extreme calorie restriction, dehydration, dangerous training, or unverified supplements. For injuries, illness, pregnancy, eating disorders or medical conditions, recommend guidance from a qualified healthcare professional. Clearly say when a suggestion is general and not medical advice.",
-      generationConfig: { maxOutputTokens: 450 }
+      generationConfig: { maxOutputTokens: 1100, responseMimeType: "application/json" }
     });
     aiState.chat = aiState.model.startChat();
     aiSetPhase("ready", "Connected · Gemini AI Coach");
@@ -410,6 +410,53 @@ function aiToggleVoiceInput() {
   aiStartVoiceInput();
 }
 
+function aiBuildLogPrompt(message) {
+  const today=aiLocalDateKey();
+  const now=new Date();
+  const localTime=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const library=(window.FITCHECK_FOOD_LIBRARY||[]).map(food=>({name:food.name,serving:food.serving,calories:food.calories,protein:food.protein,carbs:food.carbs,fat:food.fat}));
+  const custom=(window.FitCheckBridge?.getState?.()?.customFoods||[]).map(food=>({name:food.name,serving:food.serving||"1 serving",calories:food.calories,protein:food.protein,carbs:food.carbs,fat:food.fat}));
+  return [
+    "You are handling FitCheck logging requests. Return ONLY one valid JSON object, with no markdown or code fences.",
+    "Schema: {\"reply\":\"short natural-language answer\",\"actions\":[...]}. Use an empty actions array when the user asks a question, requests advice, discusses a plan, or has not clearly reported something already consumed or a workout already completed.",
+    "Only act on the CURRENT user message. Do not repeat or infer logging from earlier chat messages. Never invent a meal, drink, exercise, date, portion, sets, reps or weight.",
+    "Local date is "+today+" and local time is "+localTime+". Use these for today/now. Convert clear relative dates such as yesterday using this local date. Date format YYYY-MM-DD. Use current local time for a meal if no time is given.",
+    "Allowed actions:",
+    "1) Meal: {type:'meal',name,category,date,time,calories,protein,carbs,fat}. Category must be Breakfast, Lunch, Snack or Dinner. Calories, protein, carbs and fat must all be numeric totals for the stated portion. Use the food reference below when a match exists; scale values for stated portions. For common foods with a conventional serving, you may use that serving and explicitly say it is an estimate. If the amount is too ambiguous to estimate responsibly, ask one concise question and do not create that meal action. Calorie-containing drinks such as milk, juice, tea, lassi or shakes are meal actions (usually Snack), not water.",
+    "2) Water: {type:'water',ml,date}. Only plain drinking water belongs here. Use exact stated volume; for one glass use 250 ml and say it is an estimate. Never treat milk, tea, juice or shakes as plain water.",
+    "3) Completed workout: {type:'workout',name,muscle,date,duration,notes,exercises:[{name,sets:[{reps,weight}]}]}. Muscle must be Chest, Back, Shoulders, Biceps, Triceps, Legs, Core, Full body, Cardio or Other. Include only exercises the user says they actually performed. Include sets only when supplied or unmistakable. When sets/reps/load were not stated, use an empty sets array so the exercise name is logged without invented performance numbers. Use 0 duration if not supplied.",
+    "Keep actions to at most 10. Do not claim an entry was saved in reply; the app will confirm only after a successful save. If quantity or exercise identity is unclear, ask instead of guessing. Do not log workout plans as completed workouts.",
+    "Food reference (estimated values per serving; scale to user portion): "+JSON.stringify(library.concat(custom).slice(0,100)),
+    "CURRENT USER MESSAGE: "+message
+  ].join("\n");
+}
+function aiParseLogResponse(raw) {
+  const source=String(raw||"").trim();
+  const candidates=[source.replace(/^\uFEFF/,"")];
+  const fence=String.fromCharCode(96).repeat(3);
+  const fenced=source.match(new RegExp(fence+"(?:json)?\\s*([\\s\\S]*?)\\s*"+fence,"i"));
+  if(fenced)candidates.push(fenced[1].trim());
+  const first=source.indexOf("{"),last=source.lastIndexOf("}");
+  if(first>=0&&last>first)candidates.push(source.slice(first,last+1));
+  for(const candidate of candidates){
+    try{
+      const parsed=JSON.parse(candidate);
+      if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return parsed;
+    }catch(_){}
+  }
+  return null;
+}
+function aiFormatSavedResult(result) {
+  const lines=[];
+  if(result.meals)lines.push(result.meals+" food/drink entr"+(result.meals===1?"y":"ies"));
+  if(result.waterMl)lines.push(Math.round(result.waterMl)+" ml water");
+  if(result.workoutSessions)lines.push(result.workoutSessions+" workout session"+(result.workoutSessions===1?"":"s")+(result.exercises?" with "+result.exercises+" exercise"+(result.exercises===1?"":"s"):""));
+  if(!lines.length)return result.skipped?"I couldn't safely save the unclear item. Please add the portion size or workout details and try again.":"";
+  let sentence="Saved to FitCheck: "+lines.join(", ")+".";
+  if(result.unmeasuredExercises)sentence+=" Sets, reps and weights were left blank for "+result.unmeasuredExercises+" exercise(s) because you did not mention them.";
+  if(result.skipped)sentence+=" "+result.skipped+" unclear item(s) were not saved.";
+  return sentence;
+}
 async function aiSend(text) {
   const message = String(text || "").trim().slice(0, 1200);
   if (!message || aiState.busy) return;
@@ -419,45 +466,45 @@ async function aiSend(text) {
     return;
   }
   const shareData = Boolean(document.getElementById("ai-use-data")?.checked);
-  const prompt = shareData ? message + "\n\n" + aiBuildContext() : message;
+  const prompt = aiBuildLogPrompt(message) + (shareData ? "\n\n" + aiBuildContext() : "");
   aiState.messages.push({ role: "user", text: message });
   aiState.messages.push({ role: "assistant", text: "" });
   aiState.busy = true;
   aiRenderMessages();
-  aiSetPhase("ready", "Generating a reply…");
+  aiSetPhase("ready", "Understanding your update…");
   try {
     const streamResult = await aiState.chat.sendMessageStream(prompt);
-    let answer = "";
-    for await (const chunk of streamResult.stream) {
-      const part = chunk.text();
-      if (!part) continue;
-      answer += part;
-      const liveReply = aiState.messages[aiState.messages.length - 1];
-      if (liveReply?.role === "assistant") liveReply.text = answer;
-      aiRenderMessages();
-    }
-    if (!answer.trim()) {
+    let raw = "";
+    for await (const chunk of streamResult.stream) raw += chunk.text() || "";
+    if (!raw.trim()) {
       const finalResponse = await streamResult.response;
-      answer = finalResponse?.text?.() || "I couldn't form a reply this time. Please try asking in a different way.";
-      const liveReply = aiState.messages[aiState.messages.length - 1];
-      if (liveReply?.role === "assistant") liveReply.text = answer;
+      raw = finalResponse?.text?.() || "";
     }
+    const parsed = aiParseLogResponse(raw);
+    let answer = "";
+    if (parsed) {
+      answer = String(parsed.reply || "").trim();
+      const applied = window.FitCheckBridge?.addAIEntries?.(Array.isArray(parsed.actions) ? parsed.actions : []);
+      const confirmation = applied ? aiFormatSavedResult(applied) : "";
+      if (confirmation) answer = [answer, confirmation].filter(Boolean).join("\n\n");
+      if (!answer) answer = confirmation || "I understood your message, but no clear food, water or completed-workout entry was ready to save.";
+    } else {
+      answer = raw.trim() || "I couldn't form a reply this time. Please try asking in a different way.";
+    }
+    const liveReply = aiState.messages[aiState.messages.length - 1];
+    if (liveReply?.role === "assistant") liveReply.text = answer;
+    else aiState.messages.push({ role: "assistant", text: answer });
     aiSpeakAnswer(answer);
   } catch (error) {
     console.error("FitCheck AI request:", error);
     const lastMessage = aiState.messages[aiState.messages.length - 1];
-    if (lastMessage?.role === "assistant" && !lastMessage.text) {
-      lastMessage.text = aiFriendlyError(error);
-    } else {
-      aiState.messages.push({ role: "assistant", text: aiFriendlyError(error) });
-    }
+    if (lastMessage?.role === "assistant" && !lastMessage.text) lastMessage.text = aiFriendlyError(error);
+    else aiState.messages.push({ role: "assistant", text: aiFriendlyError(error) });
   } finally {
     aiState.busy = false;
     aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
     aiRenderMessages();
-    if (aiState.autoVoiceSession &&
-        (!aiState.voiceReplies || !("speechSynthesis" in window) ||
-         typeof SpeechSynthesisUtterance === "undefined")) {
+    if (aiState.autoVoiceSession && (!aiState.voiceReplies || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined")) {
       aiScheduleVoiceRestart(450);
     }
   }
