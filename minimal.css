@@ -434,3 +434,21 @@ body.theme-light .meal-template-chip{background:#f5f8f0;color:#34422e}
  .daily-command-grid{grid-template-columns:1fr 1fr}
  .habit-card-footer{flex-direction:row;align-items:center}
 }
+
+
+/* FOOD LIBRARY 500+ · fast search, category filter and clear provenance */
+.food-library-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:9px;margin:12px 0 7px}
+.food-library-controls .search-input{margin:0;min-width:0}
+.food-category-filter{appearance:auto;cursor:pointer}
+.food-result-count{display:block;color:var(--muted);font-size:9px;margin:0 0 11px}
+.food-source{display:block;margin-top:4px;font-size:8px;color:var(--muted)}
+.food-source a{color:var(--blue);text-decoration:none}
+.food-source a:hover{text-decoration:underline}
+.food-card[hidden]{display:none!important}
+body.theme-light .food-category-filter{background:#f5f8f0;color:#34422e;border-color:#d7e1d0}
+@media(max-width:720px){
+ .food-library-controls{grid-template-columns:1fr;gap:7px}
+ .food-category-filter{width:100%}
+ .food-result-count{font-size:9px}
+ .food-source{font-size:8px}
+}
