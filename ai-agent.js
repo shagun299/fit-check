@@ -17,7 +17,8 @@ const aiState = {
   voiceTranscript: "",
   voiceReplies: true,
   speaking: false,
-  voiceError: ""
+  voiceError: "",
+  autoVoiceSession: false
 };
 
 function aiEscape(value) {
@@ -56,8 +57,8 @@ function aiSetPhase(phase, status, error = "") {
   }
   if (voiceButton) {
     voiceButton.disabled = phase !== "ready" || aiState.busy;
-    voiceButton.textContent = aiState.listening ? "Stop" : "🎙 Talk";
-    voiceButton.setAttribute("aria-pressed", String(aiState.listening));
+    voiceButton.textContent = (aiState.listening || aiState.autoVoiceSession) ? "Stop" : "🎙 Talk";
+    voiceButton.setAttribute("aria-pressed", String(aiState.listening || aiState.autoVoiceSession));
     voiceButton.classList.toggle("is-listening", aiState.listening);
   }
   aiUpdateVoiceStatus();
@@ -258,7 +259,7 @@ function aiStartVoiceInput() {
     aiUpdateVoiceStatus();
     return;
   }
-  if (aiState.listening || aiState.busy) return;
+  if (aiState.listening || aiState.busy || !aiState.autoVoiceSession) return;
   aiStopSpeaking();
   try {
     const recognition = new Recognition();
@@ -358,7 +359,7 @@ async function aiSend(text) {
       const liveReply = aiState.messages[aiState.messages.length - 1];
       if (liveReply?.role === "assistant") liveReply.text = answer;
     }
-    aiSpeakAnswer(answer);
+    aiSpeakAnswer(answer);\n    if (!aiState.voiceReplies && aiState.autoVoiceSession) {\n      setTimeout(() => { if (aiState.autoVoiceSession && !aiState.busy) aiStartVoiceInput(); }, 250);\n    }
   } catch (error) {
     console.error("FitCheck AI request:", error);
     const lastMessage = aiState.messages[aiState.messages.length - 1];
