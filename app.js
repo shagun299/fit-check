@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "fitcheck-data-v1";
   const STARTER = {
-    profile: { name: "", height: "", currentWeight: "", goal: "Body recomposition", unit: "kg" },
+    profile: { name: "", height: "165", currentWeight: "66", goal: "Body recomposition", unit: "kg" },
     targets: { calories: 2000, protein: 120, carbs: 220, fat: 65, water: 2500 },
     meals: [], workouts: [], weighIns: [], waterByDate: {}, reminders: [],
     routines: [], savedMeals: [], customFoods: [], plannedMeals: [], measurements: [], progressPhotos: [], theme: "dark"
@@ -79,7 +79,7 @@
       const parsed = JSON.parse(raw);
       return {
         ...clone(STARTER), ...parsed,
-        profile: {...STARTER.profile,...(parsed.profile || {})},
+        profile: (()=>{const p={...STARTER.profile,...(parsed.profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;return p;})(),
         targets: {...STARTER.targets,...(parsed.targets || {})},
         meals: Array.isArray(parsed.meals) ? parsed.meals : [],
         workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
@@ -513,7 +513,7 @@
     const p=state.profile,t=state.targets;
     return "<div class='page-heading'><div><span class='eyebrow'>MAKE IT YOURS</span><h1>Settings</h1><p>Profile, daily targets, appearance and data backups.</p></div></div>"+
       "<section class='panel cloud-sync-panel'><div class='cloud-sync-heading'><div class='cloud-sync-icon'>☁</div><div><h2>Google account & cloud sync</h2><p id='cloud-status-copy'>Sign in with the same Gmail on each device to keep your FitCheck data together.</p><div class='cloud-status-row'><span class='cloud-status-dot' id='cloud-status-dot' data-mode='local'></span><strong id='cloud-status-title'>Checking cloud setup…</strong></div></div></div><div class='cloud-sync-actions'><button class='btn btn-primary btn-small' type='button' data-cloud-action='login'>Continue with Google</button><button class='btn btn-secondary btn-small' type='button' data-cloud-action='sync-now' hidden>Sync now</button><button class='btn btn-ghost btn-small' type='button' data-cloud-action='logout' hidden>Sign out</button></div></section>"+
-      "<div class='settings-grid'><section class='panel'><div class='panel-head'><div><h2>Personal profile</h2><div class='panel-sub'>Your Google account can sync this profile across devices.</div></div></div><form id='profile-form'><div class='form-grid'>"+
+      "<div class='settings-grid'><section class='panel'><div class='panel-head'><div><h2>Personal profile</h2><div class='panel-sub'>Height and weight are prefilled from your previously shared stats. Edit them any time; Google sync keeps updates across devices.</div></div></div><form id='profile-form'><div class='form-grid'>"+
       "<div class='form-field full'><label for='profile-name'>Name or nickname</label><input id='profile-name' name='name' maxlength='40' value='"+safe(p.name)+"' placeholder='What should FitCheck call you?'></div>"+
       "<div class='form-field'><label for='profile-height'>Height (cm)</label><input id='profile-height' name='height' type='number' min='1' max='250' step='0.1' value='"+safe(p.height)+"'></div><div class='form-field'><label for='profile-weight'>Current weight ("+safe(p.unit)+")</label><input id='profile-weight' name='currentWeight' type='number' min='1' max='500' step='0.1' value='"+safe(p.currentWeight)+"'></div>"+
       "<div class='form-field'><label for='profile-unit'>Weight unit</label><select id='profile-unit' name='unit'><option value='kg' "+(p.unit==="kg"?"selected":"")+">Kilograms (kg)</option><option value='lb' "+(p.unit==="lb"?"selected":"")+">Pounds (lb)</option></select></div><div class='form-field'><label for='profile-goal'>Main focus</label><select id='profile-goal' name='goal'>"+["Body recomposition","Build muscle","Improve strength","General fitness","Improve endurance","Maintain routine"].map(g=>"<option "+(p.goal===g?"selected":"")+">"+g+"</option>").join("")+"</select></div></div><div class='modal-actions'><button class='btn btn-primary' type='submit'>Save profile</button></div></form>"+
@@ -923,7 +923,7 @@
     getState:()=>clone(state),
     getEmptyState:()=>clone(STARTER),
     addAIEntries:addAIEntries,
-    applyCloudState:incoming=>{state={...clone(STARTER),...(incoming||{}),profile:{...STARTER.profile,...((incoming||{}).profile||{})},targets:{...STARTER.targets,...((incoming||{}).targets||{})}};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
+    applyCloudState:incoming=>{const p={...STARTER.profile,...((incoming||{}).profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...(incoming||{}),profile:p,targets:{...STARTER.targets,...((incoming||{}).targets||{})}};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
     notify:toast,
     openSettings:()=>{currentPage="settings";render();}
   };
