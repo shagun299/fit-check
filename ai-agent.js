@@ -300,7 +300,7 @@ function aiStartVoiceInput() {
       aiState.voiceTranscript = "";
       if (transcript) {
         const input = document.getElementById("ai-message-input");
-        if (input) input.value = transcript;
+        if (input) input.value = "";
         aiUpdateVoiceStatus("Heard: " + transcript);
         aiSend(transcript);
       } else if (!aiState.voiceError) {
