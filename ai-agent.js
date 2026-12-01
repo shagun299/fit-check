@@ -56,8 +56,8 @@ function aiSetPhase(phase, status, error = "") {
     send.textContent = aiState.busy ? "Thinking…" : "Send";
   }
   if (voiceButton) {
-    voiceButton.disabled = phase !== "ready" || aiState.busy;
-    voiceButton.textContent = (aiState.listening || aiState.autoVoiceSession) ? "Stop" : "🎙 Talk";
+    voiceButton.disabled = phase !== "ready";
+    voiceButton.textContent = aiState.autoVoiceSession ? "Stop" : "🎙 Talk";
     voiceButton.setAttribute("aria-pressed", String(aiState.listening || aiState.autoVoiceSession));
     voiceButton.classList.toggle("is-listening", aiState.listening);
   }
@@ -224,17 +224,32 @@ function aiUpdateVoiceStatus(message = "") {
 }
 
 function aiStopSpeaking() {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if ("speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
   aiState.speaking = false;
   aiUpdateVoiceStatus();
 }
 
+function aiScheduleVoiceRestart(delay = 400) {
+  if (!aiState.autoVoiceSession || aiState.busy || aiState.listening) return;
+  if (aiState.voiceRestartTimer) window.clearTimeout(aiState.voiceRestartTimer);
+  aiState.voiceRestartTimer = window.setTimeout(() => {
+    aiState.voiceRestartTimer = null;
+    if (aiState.autoVoiceSession && !aiState.busy && !aiState.listening) {
+      aiStartVoiceInput();
+    }
+  }, delay);
+}
+
 function aiSpeakAnswer(text) {
-  if (!aiState.voiceReplies || !("speechSynthesis" in window) || !text) return;
+  if (!aiState.voiceReplies || !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined" || !text) return false;
+
   aiStopSpeaking();
   const language = document.getElementById("ai-voice-language")?.value || "hi-IN";
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = /[\\u0900-\\u097F]/.test(text) ? "hi-IN" : language;
+  utterance.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : language;
   utterance.rate = 1;
   utterance.pitch = 1;
   utterance.onstart = () => {
@@ -243,24 +258,49 @@ function aiSpeakAnswer(text) {
   };
   utterance.onend = () => {
     aiState.speaking = false;
-    aiUpdateVoiceStatus("Done speaking. Tap Talk to ask another question.");
+    aiUpdateVoiceStatus(aiState.autoVoiceSession
+      ? "Reply finished. Listening again…"
+      : "Done speaking.");
+    if (aiState.autoVoiceSession) aiScheduleVoiceRestart(450);
   };
   utterance.onerror = () => {
     aiState.speaking = false;
-    aiUpdateVoiceStatus("Voice playback is unavailable on this device.");
+    if (aiState.autoVoiceSession) {
+      aiUpdateVoiceStatus("Voice playback stopped. Restarting microphone…");
+      aiScheduleVoiceRestart(500);
+    } else {
+      aiUpdateVoiceStatus("Voice playback is unavailable on this device.");
+    }
   };
-  window.speechSynthesis.speak(utterance);
+
+  try {
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch (error) {
+    console.warn("FitCheck voice playback could not start:", error);
+    aiState.speaking = false;
+    aiUpdateVoiceStatus("Voice playback is unavailable. Listening will continue…");
+    return false;
+  }
 }
 
 function aiStartVoiceInput() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
+    aiState.autoVoiceSession = false;
     aiState.voiceError = "Voice input is not supported in this browser. Try the latest Chrome.";
+    aiSetPhase("ready", "Voice input unavailable");
     aiUpdateVoiceStatus();
     return;
   }
-  if (aiState.listening || aiState.busy || !aiState.autoVoiceSession) return;
+  if (!aiState.autoVoiceSession || aiState.listening || aiState.busy) return;
+
+  if (aiState.voiceRestartTimer) {
+    window.clearTimeout(aiState.voiceRestartTimer);
+    aiState.voiceRestartTimer = null;
+  }
   aiStopSpeaking();
+
   try {
     const recognition = new Recognition();
     recognition.lang = document.getElementById("ai-voice-language")?.value || "hi-IN";
@@ -282,48 +322,91 @@ function aiStartVoiceInput() {
         .trim();
       if (transcript) aiState.voiceTranscript = transcript;
     };
+
     recognition.onerror = event => {
       const errors = {
         "not-allowed": "Microphone permission denied. Allow mic access in Chrome.",
         "service-not-allowed": "Speech service is blocked by the browser.",
-        "no-speech": "No speech detected. Tap Talk and try again.",
-        "network": "Voice recognition needs a working internet connection.",
+        "no-speech": "No speech detected. Listening again…",
+        "network": "Voice recognition needs an internet connection. Voice mode paused.",
         "audio-capture": "No microphone was found. Check your device input."
       };
       aiState.voiceError = errors[event.error] || "Voice input stopped. Please try again.";
+      if (event.error !== "no-speech") {
+        aiState.autoVoiceSession = false;
+        aiSetPhase("ready", "Voice input paused");
+      }
       aiUpdateVoiceStatus();
     };
+
     recognition.onend = () => {
       aiState.listening = false;
       aiState.recognition = null;
-      aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
+      const shouldContinue = aiState.autoVoiceSession;
       const transcript = aiState.voiceTranscript.trim();
       aiState.voiceTranscript = "";
+
+      if (!shouldContinue) {
+        aiSetPhase("ready", "Voice conversation stopped");
+        return;
+      }
       if (transcript) {
-        const input = document.getElementById("ai-message-input");
-        if (input) input.value = "";
+        aiState.voiceError = "";
+        aiSetPhase("ready", "Connected · Gemini AI Coach");
         aiUpdateVoiceStatus("Heard: " + transcript);
         aiSend(transcript);
-      } else if (!aiState.voiceError) {
-        aiUpdateVoiceStatus("I didn't catch that. Tap Talk and try again.");
+      } else if (aiState.voiceError) {
+        const message = aiState.voiceError;
+        aiState.voiceError = "";
+        if (message.startsWith("No speech detected")) {
+          aiUpdateVoiceStatus(message);
+          aiScheduleVoiceRestart(650);
+        } else {
+          aiState.autoVoiceSession = false;
+          aiSetPhase("ready", "Voice input paused");
+          aiUpdateVoiceStatus(message);
+        }
+      } else {
+        aiUpdateVoiceStatus("I didn't catch that. Listening again…");
+        aiScheduleVoiceRestart(500);
       }
     };
+
     recognition.start();
   } catch (error) {
     aiState.listening = false;
     aiState.recognition = null;
+    aiState.autoVoiceSession = false;
     aiState.voiceError = "Could not start the microphone. Check browser permission and try again.";
-    aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
+    aiSetPhase("ready", "Voice input paused");
     aiUpdateVoiceStatus();
   }
 }
 
 function aiToggleVoiceInput() {
-  if (aiState.listening && aiState.recognition) {
-    aiUpdateVoiceStatus("Finishing your voice message…");
-    aiState.recognition.stop();
+  if (aiState.autoVoiceSession) {
+    aiState.autoVoiceSession = false;
+    if (aiState.voiceRestartTimer) {
+      window.clearTimeout(aiState.voiceRestartTimer);
+      aiState.voiceRestartTimer = null;
+    }
+    const recognition = aiState.recognition;
+    aiState.recognition = null;
+    aiState.listening = false;
+    aiState.voiceTranscript = "";
+    if (recognition) {
+      try { recognition.abort(); } catch (_) {}
+    }
+    aiStopSpeaking();
+    aiSetPhase("ready", "Voice conversation stopped");
+    aiUpdateVoiceStatus("Voice conversation stopped.");
     return;
   }
+
+  aiState.autoVoiceSession = true;
+  aiState.voiceError = "";
+  aiSetPhase("ready", "Starting voice conversation…");
+  aiUpdateVoiceStatus("Starting microphone…");
   aiStartVoiceInput();
 }
 
@@ -359,7 +442,7 @@ async function aiSend(text) {
       const liveReply = aiState.messages[aiState.messages.length - 1];
       if (liveReply?.role === "assistant") liveReply.text = answer;
     }
-    aiSpeakAnswer(answer);\n    if (!aiState.voiceReplies && aiState.autoVoiceSession) {\n      setTimeout(() => { if (aiState.autoVoiceSession && !aiState.busy) aiStartVoiceInput(); }, 250);\n    }
+    aiSpeakAnswer(answer);
   } catch (error) {
     console.error("FitCheck AI request:", error);
     const lastMessage = aiState.messages[aiState.messages.length - 1];
@@ -372,6 +455,11 @@ async function aiSend(text) {
     aiState.busy = false;
     aiSetPhase("ready", "Connected · Fast Gemini AI Coach");
     aiRenderMessages();
+    if (aiState.autoVoiceSession &&
+        (!aiState.voiceReplies || !("speechSynthesis" in window) ||
+         typeof SpeechSynthesisUtterance === "undefined")) {
+      aiScheduleVoiceRestart(450);
+    }
   }
 }
 document.addEventListener("submit", event => {
