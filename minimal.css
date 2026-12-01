@@ -292,3 +292,19 @@ body.theme-light .ai-safety-note{background:var(--panel-2)}
  .ai-data-consent{padding:0 10px 12px}
  .ai-side-panel{display:block}
 }
+
+
+/* AI Coach voice assistant */
+.ai-voice-button{min-width:76px!important;white-space:nowrap}
+.ai-voice-button.is-listening{border-color:#d97979!important;color:#d97979!important;background:rgba(217,121,121,.1)!important;animation:aiVoicePulse 1.1s ease-in-out infinite}
+@keyframes aiVoicePulse{50%{box-shadow:0 0 0 4px rgba(217,121,121,.12)}}
+.ai-voice-settings{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 12px;color:var(--muted);font-size:9px}
+.ai-voice-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ai-voice-options select{max-width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);color:var(--text);font:600 9px var(--font-ui)}
+.ai-voice-replies{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:9px;font-weight:650;white-space:nowrap}
+.ai-voice-replies input{accent-color:var(--lime)}
+@media(max-width:720px){
+ .ai-voice-settings{padding:0 10px 12px;align-items:flex-start;flex-direction:column;gap:8px}
+ .ai-voice-options{width:100%;justify-content:space-between}
+ .ai-voice-button{min-width:62px!important;padding-inline:8px!important}
+}
