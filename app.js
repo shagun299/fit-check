@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "fitcheck-data-v1";
+  let lastAIUndo = null;
   const STARTER = {
     profile: { name: "", height: "165", currentWeight: "66", goal: "Body recomposition", unit: "kg" },
     targets: { calories: 2000, protein: 120, carbs: 220, fat: 65, water: 2500 },
