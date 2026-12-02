@@ -452,3 +452,77 @@ body.theme-light .food-category-filter{background:#f5f8f0;color:#34422e;border-c
  .food-result-count{font-size:9px}
  .food-source{font-size:8px}
 }
+
+
+/* FITCHECK INTELLIGENCE UPDATE · workout, analytics, meal planning and AI review */
+.set-entry-heading,.set-entry{
+  grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(64px,.8fr) 28px!important;
+  gap:7px;
+}
+.set-entry label{min-width:0}
+.set-entry label span{white-space:nowrap}
+.previous-performance{line-height:1.55}
+.previous-performance small{display:inline-block;margin-top:4px;color:var(--muted);font-size:8px}
+.workout-volume-line{padding:0 14px 9px;color:var(--muted);font-size:9px}
+.workout-history-card .workout-volume-line{border-top:1px solid var(--line);padding-top:8px}
+.progression-panel{margin:14px 0}
+.progression-list{display:grid;gap:8px}
+.progression-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+.progression-item>div:first-child{min-width:0}
+.progression-item>div:first-child strong,.progression-item>div:first-child span{display:block}
+.progression-item>div:first-child strong{font-size:11px}
+.progression-item>div:first-child span{margin-top:4px;color:var(--muted);font-size:8px}
+.progression-metric{text-align:right;flex:none}
+.progression-metric strong,.progression-metric small{display:block}
+.progression-metric strong{font:800 14px var(--font-display)}
+.progression-metric strong.up{color:var(--lime)}
+.progression-metric strong.down{color:#e8a16f}
+.progression-metric strong.steady,.progression-metric strong.neutral{color:var(--muted)}
+.progression-metric small{margin-top:3px;color:var(--muted);font-size:8px}
+.progression-empty{padding:13px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:10px;line-height:1.55}
+.analytics-detail-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.analytics-detail-strip span{display:flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--muted);font-size:8px}
+.analytics-detail-strip strong{color:var(--text);font-size:9px}
+.indian-plan-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:9px;padding:12px 0}
+.indian-plan-controls label{display:grid;gap:5px;min-width:0}
+.indian-plan-controls label span{font-size:9px;color:var(--muted);font-weight:700}
+.indian-plan-controls select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font:inherit;font-size:10px}
+.indian-plan-summary{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.indian-plan-summary>div>*{display:block}
+.indian-plan-summary span:not(.tag){font-size:9px;color:var(--muted)}
+.indian-plan-summary strong{font:800 17px var(--font-display);margin:4px 0}
+.indian-plan-summary small{font-size:9px;color:var(--muted);line-height:1.5}
+.planner-hint{padding:8px 0}
+.planned-meal-copy em{display:block;margin-top:5px;color:var(--muted);font-size:8px;font-style:normal;line-height:1.5}
+.ai-action-review{margin:9px 0 4px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2)}
+.ai-action-review-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ai-action-review-head>div>*{display:block}
+.ai-action-review-head strong{font-size:11px}
+.ai-action-review-head span,.ai-action-review>small{font-size:8px;color:var(--muted);line-height:1.5}
+.ai-action-review-head b{font-size:8px;letter-spacing:.7px;color:var(--lime)}
+.ai-action-review ul{display:grid;gap:7px;margin:11px 0;padding:0;list-style:none}
+.ai-action-review li{display:grid;gap:3px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.ai-action-review li strong{font-size:9px}
+.ai-action-review li span,.ai-action-review li small{font-size:8px;color:var(--muted);line-height:1.45}
+.ai-action-review-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 7px}
+.ai-action-review-actions .btn{flex:1}
+body.theme-light .progression-item,body.theme-light .indian-plan-controls select,body.theme-light .ai-action-review{background:#f5f8f0}
+body.theme-light .ai-action-review li{background:#fff}
+@media(max-width:720px){
+  .set-entry-heading,.set-entry{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 53px 24px!important;gap:4px}
+  .set-entry input{padding:7px 4px;font-size:9px}
+  .set-entry label span{font-size:7px}
+  .progression-item{align-items:flex-start;padding:9px}
+  .indian-plan-controls{grid-template-columns:1fr 1fr}
+  .indian-plan-controls .btn{grid-column:1/-1;width:100%}
+  .indian-plan-summary{align-items:flex-start}
+  .analytics-detail-strip{gap:5px}
+  .analytics-detail-strip span{flex:1;justify-content:space-between;min-width:calc(50% - 5px)}
+  .ai-action-review{padding:10px}
+  .ai-action-review-actions{display:grid;grid-template-columns:1fr}
+}
+@media(max-width:380px){
+  .set-entry-heading,.set-entry{grid-template-columns:21px minmax(0,1fr) minmax(0,1fr) 47px 22px!important;gap:3px}
+  .set-entry input{padding:6px 3px}
+  .progression-metric strong{font-size:12px}
+}
