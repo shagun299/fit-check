@@ -80,20 +80,43 @@ function aiSetupMessage() {
   return "<strong>Preparing your AI coach</strong><p>Checking the secure Firebase connection. This normally completes automatically.</p>";
 }
 
+function aiRenderActionReview(actions) {
+  const preview = window.FitCheckBridge?.previewAIEntries?.(actions) || [];
+  if (!preview.length) return "";
+  const cards = preview.map(item => {
+    if (item.type === "meal") {
+      return "<li><strong>Food · " + aiEscape(item.category) + "</strong><span>" + aiEscape(item.name) + " · " + aiEscape(item.date) + "</span><small>" + Math.round(item.calories) + " kcal · P " + item.protein + " g · C " + item.carbs + " g · F " + item.fat + " g</small></li>";
+    }
+    if (item.type === "water") return "<li><strong>Water</strong><span>" + item.ml + " ml · " + aiEscape(item.date) + "</span></li>";
+    if (item.type === "workout") {
+      const raw = actions.find(action => action && action.type === "workout" && String(action.name || "").slice(0,60) === item.name);
+      const details = (raw?.exercises || []).slice(0,20).map(exercise => {
+        const sets = Array.isArray(exercise.sets) ? exercise.sets : [];
+        const measured = sets.length ? sets.map(set => Number(set.reps || 0) + " reps × " + Number(set.weight || 0) + " kg").join(", ") : "Set details not provided";
+        return aiEscape(exercise.name) + " (" + aiEscape(measured) + ")";
+      }).join(" · ");
+      return "<li><strong>Workout · " + aiEscape(item.muscle) + "</strong><span>" + aiEscape(item.name) + " · " + aiEscape(item.date) + "</span><small>" + details + "</small></li>";
+    }
+    return "";
+  }).join("");
+  return "<section class='ai-action-review'><div class='ai-action-review-head'><div><strong>Review before saving</strong><span>" + preview.length + " FitCheck update(s) are ready. Nothing has been changed yet.</span></div><b>CHECK</b></div><ul>" + cards + "</ul><div class='ai-action-review-actions'><button class='btn btn-primary btn-small' type='button' data-ai-confirm>Confirm & save</button><button class='btn btn-ghost btn-small' type='button' data-ai-cancel>Cancel</button></div><small>You can undo the last confirmed AI save until another log change is made.</small></section>";
+}
+
 function aiRenderMessages() {
   const target = document.getElementById("ai-messages");
   if (!target) return;
   if (!aiState.messages.length && !aiState.busy) {
-    target.innerHTML = "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. Clear food, water and completed-workout updates can be saved to your FitCheck log automatically.</p></div>";
+    target.innerHTML = "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. FitCheck prepares clear updates for your review before saving.</p></div>";
   } else {
     target.innerHTML = aiState.messages.map(message => {
       const pending = message.role !== "user" && !message.text && aiState.busy;
       const bubble = pending
         ? "<div class='ai-typing'>Thinking<span></span><span></span><span></span></div>"
         : aiRenderText(message.text);
+      const review = message.pendingActions?.length ? aiRenderActionReview(message.pendingActions) : "";
       return "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
         "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
-        "<div class='ai-message-bubble'>" + bubble + "</div></article>" +
+        "<div class='ai-message-bubble'>" + bubble + "</div>" + review + "</article>" +
         (message.canUndo ? "<button class='btn btn-ghost btn-small ai-undo-button' type='button' data-ai-undo>↶ Undo saved changes</button>" : "");
     }).join("");
     if (aiState.busy && aiState.messages[aiState.messages.length - 1]?.role !== "assistant") {
@@ -108,16 +131,17 @@ function aiRenderPage() {
   const suggestions = [
     "How much protein and water do I have left today?",
     "Review my last 7 days and suggest one improvement",
-    "Suggest a budget-friendly high-protein meal for today"
+    "Suggest a budget-friendly high-protein Indian meal for today"
   ];
   const messages = aiState.messages.length
-    ? aiState.messages.map(message =>
-        "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
-        "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
-        "<div class='ai-message-bubble'>" + aiRenderText(message.text) + "</div></article>" +
-        (message.canUndo ? "<button class='btn btn-ghost btn-small ai-undo-button' type='button' data-ai-undo>↶ Undo saved changes</button>" : "")
-      ).join("")
-    : "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. Clear food, water and completed-workout updates can be saved to your FitCheck log automatically.</p></div>";
+    ? aiState.messages.map(message => {
+        const review = message.pendingActions?.length ? aiRenderActionReview(message.pendingActions) : "";
+        return "<article class='ai-message " + (message.role === "user" ? "user" : "assistant") + "'>" +
+          "<div class='ai-message-label'>" + (message.role === "user" ? "YOU" : "FITCHECK COACH") + "</div>" +
+          "<div class='ai-message-bubble'>" + aiRenderText(message.text) + "</div>" + review + "</article>" +
+          (message.canUndo ? "<button class='btn btn-ghost btn-small ai-undo-button' type='button' data-ai-undo>↶ Undo saved changes</button>" : "");
+      }).join("")
+    : "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. FitCheck prepares clear updates for your review before saving.</p></div>";
   return "<div class='page-heading'><div><span class='eyebrow'>YOUR PERSONAL FITNESS ASSISTANT</span><h1>AI Coach</h1><p>Clear answers for training, nutrition and everyday progress.</p></div></div>" +
     "<div class='ai-coach-layout'>" +
     "<section class='panel ai-chat-panel'>" +
@@ -126,12 +150,11 @@ function aiRenderPage() {
       "<div class='ai-suggestions' aria-label='Suggested questions'>" + suggestions.map(prompt => "<button type='button' class='ai-suggestion' data-ai-prompt='" + aiEscape(prompt) + "'>" + aiEscape(prompt) + "</button>").join("") + "</div>" +
       "<form class='ai-chat-form' id='ai-chat-form'><label class='sr-only' for='ai-message-input'>Message FitCheck Coach</label><textarea id='ai-message-input' name='message' rows='2' maxlength='1200' placeholder='" + (aiState.phase === "ready" ? "Ask about training, food or progress…" : "Complete the AI setup to start chatting") + "' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + " required></textarea><button class='btn btn-ghost ai-voice-button' id='ai-voice-button' type='button' aria-label='Speak to FitCheck Coach' aria-pressed='false' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">🎙 Talk</button><button class='btn btn-primary' id='ai-send-button' type='submit' " + (aiState.phase !== "ready" || aiState.busy ? "disabled" : "") + ">" + (aiState.busy ? "Thinking…" : "Send") + "</button></form>" +
       "<div class='ai-voice-settings'><span id='ai-voice-status' aria-live='polite'>Tap Talk and ask your question by voice.</span><div class='ai-voice-options'><label><span class='sr-only'>Voice input language</span><select id='ai-voice-language'><option value='hi-IN'>Hindi / Hinglish</option><option value='en-IN'>English</option></select></label><label class='ai-voice-replies'><input id='ai-voice-replies' type='checkbox' " + (aiState.voiceReplies ? "checked" : "") + "> Speak replies</label></div></div>" +
-      "<div class='ai-data-consent'><div><strong>AI Coach 2.0 · Your profile is connected</strong><small>Height, current weight, goal and daily calorie, protein, carb, fat and water targets are shared with Gemini automatically to personalize each reply. Name, email and progress photos are not shared.</small></div><label><input id='ai-use-data' type='checkbox'> <span>Also share my recent meals, water, workouts and weigh-ins</span></label><small>Optional. When checked, recent FitCheck activity is included with this message. Leave it off to share only your profile and daily targets.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” Clear updates are saved automatically. Nutrition values may be estimates.</small></div>" +
+      "<div class='ai-data-consent'><div><strong>AI Coach 2.1 · Review before saving</strong><small>Height, current weight, goal and daily calorie, protein, carb, fat and water targets are shared with Gemini automatically to personalize each reply. Name, email and progress photos are not shared.</small></div><label><input id='ai-use-data' type='checkbox'> <span>Also share my recent meals, water, workouts and weigh-ins</span></label><small>Optional. When checked, recent FitCheck activity is included with this message. Leave it off to share only your profile and daily targets.</small><small>Try: “I ate 2 rotis and dal”, “I drank 750 ml water”, or “Today I trained back: lat pulldown and seated rows.” FitCheck shows a review card; your records change only after you confirm. Nutrition values may be estimates.</small></div>" +
       "</section>" +
       "<aside class='panel ai-side-panel'><h2>What I can help with</h2><div class='ai-help-item'><strong>Training plans</strong><span>Exercise choices, weekly routines and recovery basics.</span></div><div class='ai-help-item'><strong>Nutrition guidance</strong><span>Calories, protein, food portions and meal ideas.</span></div><div class='ai-help-item'><strong>Progress review</strong><span>Spot patterns in your logs when you opt to share them.</span></div><div class='ai-safety-note'>Fitness guidance only, not a diagnosis or medical treatment. AI responses can be wrong, so check important decisions with a qualified professional.</div><div class='ai-setup-note' id='ai-setup-note' " + (aiState.phase === "ready" ? "hidden" : "") + ">" + aiSetupMessage() + "</div></aside>" +
     "</div>";
 }
-
 function aiLocalDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -462,7 +485,7 @@ function aiBuildLogPrompt(message) {
     "1) Meal: {type:'meal',name,category,date,time,calories,protein,carbs,fat}. Category must be Breakfast, Lunch, Snack or Dinner. Calories, protein, carbs and fat must all be numeric totals for the stated portion. Use the food reference below when a match exists; scale values for stated portions. For common foods with a conventional serving, you may use that serving and explicitly say it is an estimate. If the amount is too ambiguous to estimate responsibly, ask one concise question and do not create that meal action. Calorie-containing drinks such as milk, juice, tea, lassi or shakes are meal actions (usually Snack), not water.",
     "2) Water: {type:'water',ml,date}. Only plain drinking water belongs here. Use exact stated volume; for one glass use 250 ml and say it is an estimate. Never treat milk, tea, juice or shakes as plain water.",
     "3) Completed workout: {type:'workout',name,muscle,date,duration,notes,exercises:[{name,sets:[{reps,weight}]}]}. Muscle must be Chest, Back, Shoulders, Biceps, Triceps, Legs, Core, Full body, Cardio or Other. Include only exercises the user says they actually performed. Include sets only when supplied or unmistakable. When sets/reps/load were not stated, use an empty sets array so the exercise name is logged without invented performance numbers. Use 0 duration if not supplied.",
-    "Keep actions to at most 10. Do not claim an entry was saved in reply; the app will confirm only after a successful save. If quantity or exercise identity is unclear, ask instead of guessing. Do not log workout plans as completed workouts.",
+    "Keep actions to at most 10. Prepare actions for a review card; never claim an entry was saved or imply the log has changed. The user must explicitly confirm before the app writes anything. If quantity or exercise identity is unclear, ask instead of guessing. Do not log workout plans as completed workouts.",
     "Food reference (best matches searched across the full FitCheck library and custom foods; values are for the stated serving): "+JSON.stringify(library),
     "CURRENT USER MESSAGE: "+message
   ].join("\n");
@@ -484,14 +507,14 @@ function aiParseLogResponse(raw) {
   return null;
 }
 function aiFormatSavedResult(result) {
-  const lines=[];
-  if(result.meals)lines.push(result.meals+" food/drink entr"+(result.meals===1?"y":"ies"));
-  if(result.waterMl)lines.push(Math.round(result.waterMl)+" ml water");
-  if(result.workoutSessions)lines.push(result.workoutSessions+" workout session"+(result.workoutSessions===1?"":"s")+(result.exercises?" with "+result.exercises+" exercise"+(result.exercises===1?"":"s"):""));
-  if(!lines.length)return result.skipped?"I couldn't safely save the unclear item. Please add the portion size or workout details and try again.":"";
-  let sentence="Saved to FitCheck: "+lines.join(", ")+".";
-  if(result.unmeasuredExercises)sentence+=" Sets, reps and weights were left blank for "+result.unmeasuredExercises+" exercise(s) because you did not mention them.";
-  if(result.skipped)sentence+=" "+result.skipped+" unclear item(s) were not saved.";
+  const lines = [];
+  if (result.meals) lines.push(result.meals + " food/drink entr" + (result.meals === 1 ? "y" : "ies"));
+  if (result.waterMl) lines.push(Math.round(result.waterMl) + " ml water");
+  if (result.workoutSessions) lines.push(result.workoutSessions + " workout session" + (result.workoutSessions === 1 ? "" : "s") + (result.exercises ? " with " + result.exercises + " exercise" + (result.exercises === 1 ? "" : "s") : ""));
+  if (!lines.length) return result.saveFailed ? "FitCheck could not save because browser storage is unavailable or full. Your existing records were kept." : (result.skipped ? "I couldn't safely save the unclear item. Please add the portion size or workout details and try again." : "");
+  let sentence = "Saved to FitCheck: " + lines.join(", ") + ".";
+  if (result.unmeasuredExercises) sentence += " Sets, reps and weights were left blank for " + result.unmeasuredExercises + " exercise(s) because you did not mention them.";
+  if (result.skipped) sentence += " " + result.skipped + " unclear item(s) were not saved.";
   return sentence;
 }
 async function aiSend(text) {
@@ -519,22 +542,27 @@ async function aiSend(text) {
     }
     const parsed = aiParseLogResponse(raw);
     let answer = "";
-    let canUndo = false;
+    let pendingActions = [];
     if (parsed) {
       answer = String(parsed.reply || "").trim();
-      const applied = window.FitCheckBridge?.addAIEntries?.(Array.isArray(parsed.actions) ? parsed.actions : []);
-      canUndo = Boolean(applied?.canUndo);
-      const confirmation = applied ? aiFormatSavedResult(applied) : "";
-      if (confirmation) answer = [answer, confirmation].filter(Boolean).join("\n\n");
-      if (!answer) answer = confirmation || "I understood your message, but no clear food, water or completed-workout entry was ready to save.";
+      const actions = Array.isArray(parsed.actions) ? parsed.actions.slice(0,12) : [];
+      const preview = window.FitCheckBridge?.previewAIEntries?.(actions) || [];
+      if (preview.length) {
+        pendingActions = actions.filter(action => action && typeof action === "object");
+        if (!answer) answer = "I’ve prepared these updates. Review them below before they are added to FitCheck.";
+      } else {
+        if (actions.length) answer = [answer, "I couldn't prepare a safe log entry from those details, so nothing was saved. Please clarify the portion or workout details."].filter(Boolean).join("\n\n");
+        if (!answer) answer = "I understood your message, but no clear food, water or completed-workout entry was ready to save.";
+      }
     } else {
       answer = raw.trim() || "I couldn't form a reply this time. Please try asking in a different way.";
     }
     const liveReply = aiState.messages[aiState.messages.length - 1];
     if (liveReply?.role === "assistant") {
       liveReply.text = answer;
-      liveReply.canUndo = canUndo;
-    } else aiState.messages.push({ role: "assistant", text: answer, canUndo });
+      liveReply.pendingActions = pendingActions.length ? pendingActions : null;
+      liveReply.canUndo = false;
+    } else aiState.messages.push({ role: "assistant", text: answer, pendingActions });
     aiSpeakAnswer(answer);
   } catch (error) {
     console.error("FitCheck AI request:", error);
@@ -560,6 +588,28 @@ document.addEventListener("submit", event => {
 });
 
 document.addEventListener("click", event => {
+  if (event.target.closest("[data-ai-confirm]")) {
+    const pending = [...aiState.messages].reverse().find(message => message.role === "assistant" && message.pendingActions?.length);
+    if (!pending) return;
+    const result = window.FitCheckBridge?.addAIEntries?.(pending.pendingActions);
+    pending.pendingActions = null;
+    const confirmation = result ? aiFormatSavedResult(result) : "";
+    pending.canUndo = Boolean(result?.canUndo);
+    if (confirmation) pending.text = [pending.text, confirmation].filter(Boolean).join("\n\n");
+    else if (result?.saveFailed) pending.text += "\n\nFitCheck could not save this update because browser storage is unavailable or full. Your existing records were kept.";
+    else pending.text += "\n\nNo valid entries were saved. Please check the details and try again.";
+    aiRenderMessages();
+    return;
+  }
+  if (event.target.closest("[data-ai-cancel]")) {
+    const pending = [...aiState.messages].reverse().find(message => message.role === "assistant" && message.pendingActions?.length);
+    if (pending) {
+      pending.pendingActions = null;
+      pending.text += "\n\nCancelled. Nothing was added to your FitCheck records.";
+      aiRenderMessages();
+    }
+    return;
+  }
   if (event.target.closest("[data-ai-undo]")) {
     const restored = window.FitCheckBridge?.undoLastAIEntries?.();
     aiState.messages.forEach(message => { message.canUndo = false; });
