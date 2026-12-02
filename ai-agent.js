@@ -89,7 +89,7 @@ function aiRenderActionReview(actions) {
     }
     if (item.type === "water") return "<li><strong>Water</strong><span>" + item.ml + " ml · " + aiEscape(item.date) + "</span></li>";
     if (item.type === "workout") {
-      const raw = actions.find(action => action && action.type === "workout" && String(action.name || "").slice(0,60) === item.name);
+      const raw = actions.find(action => action && action.type === "workout" && String(action.name || (String(action.muscle || "Training") + " day")).slice(0,60) === item.name && String(action.muscle || "").toLowerCase() === String(item.muscle || "").toLowerCase());
       const details = (raw?.exercises || []).slice(0,20).map(exercise => {
         const sets = Array.isArray(exercise.sets) ? exercise.sets : [];
         const measured = sets.length ? sets.map(set => Number(set.reps || 0) + " reps × " + Number(set.weight || 0) + " kg").join(", ") : "Set details not provided";
@@ -520,6 +520,11 @@ function aiFormatSavedResult(result) {
 async function aiSend(text) {
   const message = String(text || "").trim().slice(0, 1200);
   if (!message || aiState.busy) return;
+  if (aiState.messages.some(item => item.role === "assistant" && item.pendingActions?.length)) {
+    aiState.messages.push({ role: "assistant", text: "Please confirm or cancel the pending FitCheck update above before sending another logging request." });
+    aiRenderMessages();
+    return;
+  }
   if (!aiState.model || !aiState.chat) {
     aiState.messages.push({ role: "assistant", text: "The AI connection is not ready yet. Complete the Firebase AI Logic and App Check setup shown on this page, then refresh FitCheck." });
     aiRenderMessages();
