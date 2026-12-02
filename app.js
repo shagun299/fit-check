@@ -904,7 +904,6 @@
     if(action==="enable-notifications")enableNotifications();
     if(action==="plan-meal")openModal("Plan a meal",planMealForm(),"MEAL PLANNER");
     if(action==="generate-indian-plan")generateIndianMealPlan();
-    if(action==="generate-indian-plan")generateIndianMealPlan();
     if(action==="plan-saved-meal"){const saved=state.savedMeals.find(x=>x.id===id);if(saved){state.plannedMeals.push({...saved,id:makeId(),date:dateKey(),time:"19:00"});saveState();render();toast(saved.name+" added to your plan.");}}
     if(action==="log-planned-meal"){const planned=state.plannedMeals.find(x=>x.id===id);if(planned){openModal("Log planned meal",mealForm(planned),"MEAL PLANNER");const form=$("#meal-form");if(form)form.dataset.plannedId=id;}}
     if(action==="toggle-habit"){state.habitChecks=state.habitChecks||{};state.habitChecks[dateKey()]={...(state.habitChecks[dateKey()]||{}),[id]:!state.habitChecks[dateKey()]?.[id]};saveState();render();toast(state.habitChecks[dateKey()][id]?"Habit checked off.":"Habit check-in removed.");}
@@ -1104,7 +1103,7 @@
       const saved=saveState();
       if(!saved){
         state.meals=beforeState.meals;state.workouts=beforeState.workouts;state.waterByDate=beforeState.waterByDate;
-        result.skipped=actions.length;result.meals=0;result.waterMl=0;result.waterEntries=0;result.exercises=0;result.unmeasuredExercises=0;result.workoutSessions=0;
+        result.skipped=actions.length;result.meals=0;result.waterMl=0;result.waterEntries=0;result.exercises=0;result.unmeasuredExercises=0;result.workoutSessions=0;result.saveFailed=true;
         lastAIUndo=null;return result;
       }
       lastAIUndo={before:beforeState,after:JSON.stringify({meals:state.meals,workouts:state.workouts,waterByDate:state.waterByDate})};
