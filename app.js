@@ -177,13 +177,15 @@
     return days;
   }
   function weeklyStats() {
-    const days=lastSevenDays(), keys=days.map(x=>x.key);
-    const workouts=state.workouts.filter(x=>keys.includes(x.date));
-    const loggedDays=days.filter(d=>state.meals.some(x=>x.date===d.key));
-    const totalsByDay=loggedDays.map(d=>nutritionTotals(state.meals.filter(x=>x.date===d.key)));
-    const avg=totalsByDay.length?totalsByDay.reduce((t,x)=>({calories:t.calories+x.calories,protein:t.protein+x.protein}),{calories:0,protein:0}):{calories:0,protein:0};
-    const water=days.reduce((sum,d)=>sum+num(state.waterByDate[d.key]),0);
-    return {days,workouts,loggedDays:loggedDays.length,avgCalories:loggedDays.length?avg.calories/loggedDays.length:0,avgProtein:loggedDays.length?avg.protein/loggedDays.length:0,avgWater:water/7};
+    const days=lastSevenDays(),keys=days.map(item=>item.key);
+    const workouts=state.workouts.filter(item=>keys.includes(item.date));
+    const loggedDays=days.filter(day=>state.meals.some(item=>item.date===day.key));
+    const totalsByDay=loggedDays.map(day=>nutritionTotals(state.meals.filter(item=>item.date===day.key)));
+    const avg=totalsByDay.length?totalsByDay.reduce((total,item)=>({calories:total.calories+item.calories,protein:total.protein+item.protein}),{calories:0,protein:0}):{calories:0,protein:0};
+    const water=days.reduce((sum,day)=>sum+num(state.waterByDate[day.key]),0);
+    const proteinGoalDays=totalsByDay.filter(day=>day.protein>=num(state.targets.protein)&&num(state.targets.protein)>0).length;
+    const workoutDays=new Set(workouts.map(item=>item.date)).size;
+    return {days,workouts,workoutDays,loggedDays:loggedDays.length,proteinGoalDays,avgCalories:loggedDays.length?avg.calories/loggedDays.length:0,avgProtein:loggedDays.length?avg.protein/loggedDays.length:0,avgWater:water/7};
   }
   function renderActivityBars() {
     const days=lastSevenDays(),counts=days.map(d=>state.workouts.filter(x=>x.date===d.key).length),max=Math.max(1,...counts);
@@ -244,49 +246,79 @@
   function renderWorkoutItems(items,showActions=false) {
     if(!items.length) return emptyState("↗","No workouts logged","Start from a saved routine or log a workout from scratch.","Log your first workout","add-workout");
     return "<div class='workout-list'>"+items.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||"")).map(item=>{
-      const exercises=item.exercises||[],sets=exercises.reduce((s,e)=>s+normaliseSets(e).length,0);
-      const breakdown=exercises.map(e=>{
-        const details=normaliseSets(e);
-        return "<div class='workout-exercise-detail'><strong>"+safe(e.name)+"</strong>"+(e.performanceNotRecorded?"<div><span>Exercise logged · set details not provided</span></div>":"<div>"+details.map((x,i)=>"<span>Set "+(i+1)+": "+safe(x.reps)+" reps × "+round(x.weight)+" kg</span>").join("")+"</div>")+"</div>";
+      const exercises=item.exercises||[],sets=exercises.reduce((sum,exercise)=>sum+normaliseSets(exercise).length,0);
+      const breakdown=exercises.map(exercise=>{
+        const details=normaliseSets(exercise);
+        return "<div class='workout-exercise-detail'><strong>"+safe(exercise.name)+"</strong>"+(exercise.performanceNotRecorded?"<div><span>Exercise logged · set details not provided</span></div>":"<div>"+details.map((set,index)=>"<span>Set "+(index+1)+": "+safe(set.reps)+" reps × "+round(set.weight)+" kg"+(set.rpe?" · RPE "+round(set.rpe):"")+"</span>").join("")+"</div>")+"</div>";
       }).join("");
+      const sessionVolume=workoutVolume(item);
       return "<article class='workout-history-card'><div class='list-item'><div class='list-icon'>↗</div><div class='list-copy'><strong>"+safe(item.name)+"</strong><span>"+safe(item.muscle||"Training")+" · "+exercises.length+" exercises · "+sets+" sets</span></div><div class='list-meta'>"+safe(item.duration||0)+" min<small>"+prettyDate(item.date)+"</small></div>"+
-        (showActions?"<button class='icon-button' data-action='edit-workout' data-id='"+safe(item.id)+"' aria-label='Edit workout'>✎</button><button class='icon-button' data-action='delete-workout' data-id='"+safe(item.id)+"' aria-label='Delete workout'>×</button>":"")+"</div><details class='workout-breakdown'><summary>View set-by-set log</summary><div class='workout-breakdown-list'>"+breakdown+"</div>"+(item.notes?"<p class='workout-saved-note'>"+safe(item.notes)+"</p>":"")+"</details></article>";
+        (showActions?"<button class='icon-button' data-action='edit-workout' data-id='"+safe(item.id)+"' aria-label='Edit workout'>✎</button><button class='icon-button' data-action='delete-workout' data-id='"+safe(item.id)+"' aria-label='Delete workout'>×</button>":"")+"</div><div class='workout-volume-line'>"+Math.round(sessionVolume).toLocaleString("en-IN")+" kg logged volume</div><details class='workout-breakdown'><summary>View set-by-set log</summary><div class='workout-breakdown-list'>"+breakdown+"</div>"+(item.notes?"<p class='workout-saved-note'>"+safe(item.notes)+"</p>":"")+"</details></article>";
     }).join("")+"</div>";
   }
-
   function normaliseSets(exercise) {
     if(exercise.performanceNotRecorded) return [];
-    if(Array.isArray(exercise.setDetails)&&exercise.setDetails.length) return exercise.setDetails.map(s=>({reps:num(s.reps),weight:num(s.weight)}));
-    const reps=String(exercise.reps||"12").split(/[\/,]/).map(x=>num(x.trim())).filter(Boolean);
+    if(Array.isArray(exercise.setDetails)&&exercise.setDetails.length) return exercise.setDetails.map(s=>({reps:num(s.reps),weight:num(s.weight),rpe:num(s.rpe)}));
+    const reps=String(exercise.reps||"12").split(/[\\/,]/).map(x=>num(x.trim())).filter(Boolean);
     const count=Math.max(1,num(exercise.sets)||3);
-    return Array.from({length:count},(_,i)=>({reps:reps[i]||reps[reps.length-1]||12,weight:num(exercise.load)}));
+    return Array.from({length:count},(_,i)=>({reps:reps[i]||reps[reps.length-1]||12,weight:num(exercise.load),rpe:0}));
   }
-
   function previousExercise(name,beforeDate) {
-    const match=[];
-    state.workouts.filter(w=>w.date<beforeDate).forEach(w=>(w.exercises||[]).forEach(e=>{
-      if(e.name.toLowerCase()===name.toLowerCase()) normaliseSets(e).forEach(s=>match.push({date:w.date,weight:s.weight,reps:s.reps}));
-    }));
-    return match.sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+    const sessions=[];
+    state.workouts.filter(w=>w.date<beforeDate).forEach(workout=>{
+      const exercise=(workout.exercises||[]).find(item=>String(item.name||"").trim().toLowerCase()===String(name||"").trim().toLowerCase());
+      if(!exercise)return;
+      const sets=normaliseSets(exercise);
+      if(!sets.length)return;
+      const top=sets.slice().sort((a,b)=>b.weight-a.weight||b.reps-a.reps)[0];
+      sessions.push({date:workout.date,weight:top.weight,reps:top.reps,volume:sets.reduce((sum,set)=>sum+set.reps*set.weight,0),sets:sets.length});
+    });
+    return sessions.sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
   }
   function bestExerciseRecords() {
     const best={};
-    state.workouts.forEach(w=>(w.exercises||[]).forEach(e=>normaliseSets(e).forEach(s=>{
-      const k=e.name.toLowerCase();
-      if(!best[k]||s.weight>best[k].weight) best[k]={name:e.name,weight:s.weight,reps:s.reps,date:w.date};
+    state.workouts.forEach(workout=>(workout.exercises||[]).forEach(exercise=>normaliseSets(exercise).forEach(set=>{
+      const key=String(exercise.name||"").toLowerCase();
+      const estimatedOneRM=set.weight>0&&set.reps>0&&set.reps<=12?set.weight*(1+set.reps/30):0;
+      if(!best[key]||set.weight>best[key].weight)best[key]={name:exercise.name,weight:set.weight,reps:set.reps,date:workout.date,estimatedOneRM};
     })));
     return Object.values(best).sort((a,b)=>b.weight-a.weight).slice(0,8);
   }
-
+  function workoutVolume(workout) {
+    return (workout.exercises||[]).reduce((total,exercise)=>total+normaliseSets(exercise).reduce((sum,set)=>sum+set.reps*set.weight,0),0);
+  }
+  function renderProgressiveOverload() {
+    const sessionsByExercise={};
+    state.workouts.forEach(workout=>(workout.exercises||[]).forEach(exercise=>{
+      const sets=normaliseSets(exercise),key=String(exercise.name||"").trim().toLowerCase();
+      if(!sets.length||!key)return;
+      if(!sessionsByExercise[key])sessionsByExercise[key]=[];
+      sessionsByExercise[key].push({name:exercise.name,date:workout.date,volume:sets.reduce((sum,set)=>sum+set.reps*set.weight,0),topSet:sets.slice().sort((a,b)=>b.weight-a.weight||b.reps-a.reps)[0],sets:sets.length});
+    }));
+    const comparisons=Object.values(sessionsByExercise).map(sessions=>{
+      const ordered=sessions.sort((a,b)=>a.date.localeCompare(b.date));
+      if(ordered.length<2)return null;
+      const previous=ordered[ordered.length-2],latest=ordered[ordered.length-1];
+      if(!previous.volume&&!latest.volume)return null;
+      const change=previous.volume>0?((latest.volume-previous.volume)/previous.volume)*100:null;
+      return {...latest,previous,change};
+    }).filter(Boolean).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+    if(!comparisons.length)return "<div class='progression-empty'>Log the same exercise in two sessions with weights and reps to unlock your progression comparison.</div>";
+    return "<div class='progression-list'>"+comparisons.map(item=>{
+      const trend=item.change===null?"Baseline added":(item.change>=0?"+":"")+Math.round(item.change)+"%";
+      const direction=item.change===null?"neutral":item.change>1?"up":item.change< -1?"down":"steady";
+      return "<div class='progression-item'><div><strong>"+safe(item.name)+"</strong><span>"+prettyDate(item.previous.date)+" → "+prettyDate(item.date)+" · "+item.sets+" sets</span></div><div class='progression-metric'><strong class='"+direction+"'>"+trend+"</strong><small>"+Math.round(item.previous.volume).toLocaleString("en-IN")+" → "+Math.round(item.volume).toLocaleString("en-IN")+" kg</small></div></div>";
+    }).join("")+"</div>";
+  }
   function setRow(index,set={}) {
-    return "<div class='set-entry'><span class='set-number'>"+(index+1)+"</span><label><span>Reps</span><input name='setReps' type='number' min='1' max='200' value='"+safe(set.reps||12)+"' required></label><label><span>Weight kg</span><input name='setWeight' type='number' min='0' step='0.5' value='"+safe(set.weight||0)+"'></label><button type='button' class='icon-button set-remove' data-action='remove-set' aria-label='Remove set'>×</button></div>";
+    return "<div class='set-entry'><span class='set-number'>"+(index+1)+"</span><label><span>Reps</span><input name='setReps' type='number' min='1' max='200' value='"+safe(set.reps||12)+"' required></label><label><span>Load kg</span><input name='setWeight' type='number' min='0' step='0.5' value='"+safe(set.weight||0)+"'></label><label><span>RPE</span><input name='setRpe' type='number' min='1' max='10' step='0.5' placeholder='—' value='"+safe(set.rpe||"")+"'></label><button type='button' class='icon-button set-remove' data-action='remove-set' aria-label='Remove set'>×</button></div>";
   }
   function exerciseRow(exercise={}) {
     const sets=normaliseSets(exercise.name?exercise:{sets:3,reps:"20 / 15 / 12",load:0});
     const prev=exercise.name?previousExercise(exercise.name,dateKey()):null;
-    return "<div class='exercise-entry'><div class='exercise-entry-head'><label class='exercise-name-field'><span>Exercise name</span><input name='exerciseName' required maxlength='70' placeholder='e.g. Bench press' value='"+safe(exercise.name||"")+"'></label><button type='button' class='icon-button exercise-remove' data-action='remove-exercise' aria-label='Remove exercise'>×</button></div>"+
-      (prev?"<div class='previous-performance'>Last time · "+prettyDate(prev.date)+" · "+prev.weight+" kg × "+prev.reps+" reps</div>":"")+
-      "<div class='set-entry-heading'><span>SET</span><span>REPS</span><span>LOAD (KG)</span><span></span></div><div class='set-entry-list'>"+sets.map((s,i)=>setRow(i,s)).join("")+"</div>"+
+    return "<div class='exercise-entry'><div class='exercise-entry-head'><label class='exercise-name-field'><span>Exercise name</span><input name='exerciseName' list='exercise-suggestions' required maxlength='70' placeholder='e.g. Bench press' value='"+safe(exercise.name||"")+"'></label><button type='button' class='icon-button exercise-remove' data-action='remove-exercise' aria-label='Remove exercise'>×</button></div>"+
+      (prev?"<div class='previous-performance'>Last session · "+prettyDate(prev.date)+" · "+prev.weight+" kg × "+prev.reps+" reps · "+Math.round(prev.volume).toLocaleString("en-IN")+" kg total volume<br><small>Progression cue: repeat clean reps first; increase load only when your form and recovery are good.</small></div>":"")+
+      "<div class='set-entry-heading'><span>SET</span><span>REPS</span><span>LOAD (KG)</span><span>RPE</span><span></span></div><div class='set-entry-list'>"+sets.map((set,index)=>setRow(index,set)).join("")+"</div>"+
       "<button type='button' class='inline-link add-set-link' data-action='add-set'>＋ Add set</button></div>";
   }
   function workoutForm(workout=null) {
@@ -371,9 +403,8 @@
   function renderPersonalRecords() {
     const records=bestExerciseRecords();
     if(!records.length)return emptyState("★","No personal records yet","Your heaviest recorded set for each exercise will appear here.");
-    return "<div class='pr-list'>"+records.slice(0,6).map(r=>"<div><span>"+safe(r.name)+"</span><strong>"+round(r.weight)+" kg</strong><small>"+r.reps+" reps · "+prettyDate(r.date)+"</small></div>").join("")+"</div>";
+    return "<div class='pr-list'>"+records.slice(0,6).map(record=>"<div><span>"+safe(record.name)+"</span><strong>"+round(record.weight)+" kg</strong><small>"+record.reps+" reps · "+prettyDate(record.date)+(record.estimatedOneRM?" · est. 1RM "+round(record.estimatedOneRM)+" kg":"")+"</small></div>").join("")+"</div>";
   }
-
   function formatClock(seconds) {
     const mm=String(Math.floor(seconds/60)).padStart(2,"0"),ss=String(seconds%60).padStart(2,"0");
     return mm+":"+ss;
@@ -412,16 +443,16 @@
   }
 
   function renderWorkouts() {
-    const totalSets=state.workouts.reduce((s,w)=>s+(w.exercises||[]).reduce((a,e)=>a+normaliseSets(e).length,0),0);
-    const minutes=state.workouts.reduce((s,w)=>s+num(w.duration),0);
-    const editing=editingRoutineId?state.routines.find(x=>x.id===editingRoutineId):null;
+    const totalSets=state.workouts.reduce((sum,workout)=>sum+(workout.exercises||[]).reduce((all,exercise)=>all+normaliseSets(exercise).length,0),0);
+    const minutes=state.workouts.reduce((sum,workout)=>sum+num(workout.duration),0);
+    const editing=editingRoutineId?state.routines.find(item=>item.id===editingRoutineId):null;
     return "<div class='page-heading'><div><span class='eyebrow'>SHOW UP. PUT IN THE WORK.</span><h1>Workout studio</h1><p>Plan training days, log each working set and keep your strength moving.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-workout'>＋ Quick log</button></div></div>"+
       "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderWorkoutModePanel()+
+      "<section class='panel progression-panel'><div class='panel-head'><div><span class='eyebrow'>SMART STRENGTH REVIEW</span><h2>Progressive overload tracker</h2><div class='panel-sub'>Compare your two latest logged sessions for each exercise using reps × load.</div></div><span class='tag'>TREND</span></div>"+renderProgressiveOverload()+"</section>"+
       "<section class='panel routine-studio-panel'><div class='panel-head'><div><span class='eyebrow'>PLAN · SAVE · REPEAT</span><h2>Routine studio</h2><div class='panel-sub'>Build a routine once and load it into your workout when you train.</div></div><span class='tag'>PERSONAL PLAN BUILDER</span></div><div class='routine-studio-grid'><div class='routine-builder-column'>"+routineBuilder(editing)+"</div><aside class='routine-saved-column'><div class='saved-routine-heading'><div><h3>Saved routines</h3><p>"+state.routines.length+" training day(s) ready</p></div><span class='saved-count'>"+state.routines.length+"</span></div>"+renderSavedRoutines()+"</aside></div></section>"+
       "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section></div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
       "<section class='panel session-history-panel'><div class='panel-head'><div><h2>Session history</h2><div class='panel-sub'>Open a workout to inspect each set or edit it.</div></div><button class='inline-link' data-action='add-workout'>＋ Log workout</button></div>"+renderWorkoutItems(state.workouts,true)+"</section>";
   }
-
   function foodItem(id) { return FOOD_LIBRARY.concat(state.customFoods).find(f=>f.id===id); }
   function foodCard(food) {
     const detail = "Fibre " + round(food.fiber) + "g · Ca " + round(food.calcium) + "mg · Iron " + round(food.iron) + "mg · K " + round(food.potassium) + "mg";
@@ -446,11 +477,16 @@
     return "<article class='saved-meal-card'><div><strong>"+safe(preset.name)+"</strong><span>"+Math.round(preset.calories)+" kcal · "+round(preset.protein)+"g protein</span></div><button class='btn btn-primary btn-small' data-action='use-saved-meal' data-id='"+safe(preset.id)+"'>Add today</button><button class='icon-button' data-action='delete-saved-meal' data-id='"+safe(preset.id)+"' aria-label='Remove saved meal'>×</button></article>";
   }
   function renderPlanner() {
-    const planned=state.plannedMeals.filter(p=>p.date>=dateKey()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,8);
+    const planned=state.plannedMeals.filter(item=>item.date>=dateKey()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,12);
     const templates=state.savedMeals.slice(0,4);
-    return "<section class='panel smart-meal-planner'><div class='panel-head'><div><span class='eyebrow'>PLAN AHEAD</span><h2>Smart meal planner</h2><div class='panel-sub'>Plan portions and estimated macros, then log a planned meal in one tap.</div></div><button class='btn btn-secondary btn-small' data-action='plan-meal'>＋ Plan meal</button></div>"+
-      (templates.length?"<div class='meal-template-row'><span>Quick plan from saved meals</span>"+templates.map(p=>"<button class='meal-template-chip' data-action='plan-saved-meal' data-id='"+safe(p.id)+"'>＋ "+safe(p.name)+"</button>").join("")+"</div>":"")+
-      (planned.length?"<div class='planned-meals'>"+planned.map(p=>"<div class='planned-meal'><div class='planned-meal-copy'><strong>"+safe(p.name)+"</strong><span>"+prettyDate(p.date,{weekday:"short",day:"numeric",month:"short"})+" · "+safe(p.time||"Any time")+" · "+safe(p.category)+"</span><small>"+(p.calories||p.protein||p.carbs||p.fat?Math.round(num(p.calories))+" kcal · P "+round(p.protein)+" g · C "+round(p.carbs)+" g · F "+round(p.fat)+" g":"Macros not set yet")+"</small></div><div class='planned-meal-actions'><button class='btn btn-primary btn-small' data-action='log-planned-meal' data-id='"+safe(p.id)+"'>Log now</button><button class='icon-button' data-action='delete-planned-meal' data-id='"+safe(p.id)+"' aria-label='Remove planned meal'>×</button></div></div>").join("")+"</div>":emptyState("▦","No upcoming meals","Plan a meal or add one of your saved meals above.","Plan a meal","plan-meal"))+"</section>";
+    const generated=planned.filter(item=>item.generatedBy==="fitcheck-indian-plan"&&item.date===dateKey());
+    const planTotals=nutritionTotals(generated);
+    const styleOptions=[["eggitarian","Eggitarian"],["vegetarian","Vegetarian"]];
+    return "<section class='panel smart-meal-planner'><div class='panel-head'><div><span class='eyebrow'>PLAN AHEAD</span><h2>Indian smart meal planner</h2><div class='panel-sub'>Build a practical one-day plan from FitCheck food portions and your nutrition targets.</div></div><button class='btn btn-secondary btn-small' data-action='plan-meal'>＋ Plan meal</button></div>"+
+      "<div class='indian-plan-controls'><label><span>Food preference</span><select id='meal-plan-style'>"+styleOptions.map(option=>"<option value='"+option[0]+"' "+(option[0]==="eggitarian"?"selected":"")+">"+option[1]+"</option>").join("")+"</select></label><label><span>Budget style</span><select id='meal-plan-budget'><option value='budget'>Budget-friendly</option><option value='balanced'>Balanced variety</option></select></label><button class='btn btn-primary btn-small' data-action='generate-indian-plan'>Generate today's plan ✦</button></div>"+
+      (generated.length?"<div class='indian-plan-summary'><div><span>Today's suggested plan</span><strong>"+Math.round(planTotals.calories)+" kcal · "+round(planTotals.protein)+" g protein</strong><small>Target: "+num(state.targets.calories)+" kcal · "+num(state.targets.protein)+" g protein. Adjust portions to suit your appetite and actual preparation.</small></div><span class='tag'>"+generated.length+" MEALS</span></div>":"<p class='small-note planner-hint'>The generator uses Indian staples such as dal, roti, rice, curd, chilla, soya, chana and eggs. It creates suggestions, not a medical diet prescription.</p>")+
+      (templates.length?"<div class='meal-template-row'><span>Quick plan from saved meals</span>"+templates.map(item=>"<button class='meal-template-chip' data-action='plan-saved-meal' data-id='"+safe(item.id)+"'>＋ "+safe(item.name)+"</button>").join("")+"</div>":"")+
+      (planned.length?"<div class='planned-meals'>"+planned.map(item=>"<div class='planned-meal'><div class='planned-meal-copy'><strong>"+safe(item.name)+"</strong><span>"+prettyDate(item.date,{weekday:"short",day:"numeric",month:"short"})+" · "+safe(item.time||"Any time")+" · "+safe(item.category)+(item.generatedBy==="fitcheck-indian-plan"?" · FitCheck suggestion":"")+"</span><small>"+(item.calories||item.protein||item.carbs||item.fat?Math.round(num(item.calories))+" kcal · P "+round(item.protein)+" g · C "+round(item.carbs)+" g · F "+round(item.fat)+" g":"Macros not set yet")+"</small>"+(Array.isArray(item.ingredients)&&item.ingredients.length?"<em>"+item.ingredients.map(ingredient=>safe(ingredient.name)+" × "+safe(ingredient.quantity)+" ("+safe(ingredient.serving)+")").join(" · ")+"</em>":"")+"</div><div class='planned-meal-actions'><button class='btn btn-primary btn-small' data-action='log-planned-meal' data-id='"+safe(item.id)+"'>Log now</button><button class='icon-button' data-action='delete-planned-meal' data-id='"+safe(item.id)+"' aria-label='Remove planned meal'>×</button></div></div>").join("")+"</div>":emptyState("▦","No upcoming meals","Generate an Indian plan or add a meal above.","Plan a meal","plan-meal"))+"</section>";
   }
   function renderNutrition() {
     const meals=todayMeals(),totals=nutritionTotals(meals),targets=state.targets,dates=[...new Set(state.meals.map(x=>x.date))].sort().reverse().slice(0,7);
@@ -486,14 +522,13 @@
     return "<div class='measurement-grid'>"+fields.map(([key,label])=>"<div><span>"+label+"</span><strong>"+(latest[key]?round(latest[key])+" cm":"—")+"</strong></div>").join("")+"</div><p class='small-note'>Latest check-in · "+prettyDate(latest.date)+"</p>";
   }
   function renderWeeklyInsights() {
-    const w=weeklyStats(),target=state.targets;
-    const proteinPct=target.protein?Math.round(w.avgProtein/target.protein*100):0;
-    const calPct=target.calories?Math.round(w.avgCalories/target.calories*100):0;
+    const weekly=weeklyStats(),target=state.targets;
+    const proteinPct=target.protein?Math.round(weekly.avgProtein/target.protein*100):0;
+    const calPct=target.calories?Math.round(weekly.avgCalories/target.calories*100):0;
     return "<section class='panel'><div class='panel-head'><div><h2>Weekly insights</h2><div class='panel-sub'>Based on logged data from the last seven days.</div></div><span class='tag'>7 DAYS</span></div><div class='weekly-insight-grid'>"+
-      "<div><strong>"+w.workouts.length+"</strong><span>training sessions</span><small>Logged workouts</small></div><div><strong>"+Math.round(w.avgProtein)+" g</strong><span>average protein</span><small>"+(w.loggedDays?proteinPct+"% of target on logged days":"No meals logged yet")+"</small></div><div><strong>"+Math.round(w.avgCalories)+"</strong><span>average calories</span><small>"+(w.loggedDays?calPct+"% of target on logged days":"No meals logged yet")+"</small></div><div><strong>"+(w.avgWater/1000).toFixed(1)+" L</strong><span>average water</span><small>Daily average across the week</small></div></div>"+
-      "<p class='small-note'>Averages use days with a food entry for nutrition, and all seven days for water. Missing logs are not counted as zero food intake.</p></section>";
+      "<div><strong>"+weekly.workouts.length+"</strong><span>training sessions</span><small>"+weekly.workoutDays+"/7 active days</small></div><div><strong>"+Math.round(weekly.avgProtein)+" g</strong><span>average protein</span><small>"+(weekly.loggedDays?proteinPct+"% of target on logged days":"No meals logged yet")+"</small></div><div><strong>"+weekly.proteinGoalDays+"/"+weekly.loggedDays+"</strong><span>protein goal days</span><small>Of days with food logs</small></div><div><strong>"+(weekly.avgWater/1000).toFixed(1)+" L</strong><span>average water</span><small>Daily average across the week</small></div></div>"+
+      "<p class='small-note'>Nutrition averages use days with a food entry. Protein-goal consistency is measured only on logged days, so missing logs are not treated as zero intake.</p></section>";
   }
-
   function progressPhotoForm() {
     return "<form id='progress-photo-form'><div class='form-grid'><div class='form-field full'><label>Photo</label><input name='photo' type='file' accept='image/*' required><span class='form-hint'>Choose a clear progress photo. FitCheck compresses it and stores it privately in this browser.</span></div><div class='form-field'><label>Date</label><input name='date' type='date' value='"+dateKey()+"' required></div><div class='form-field'><label>Label</label><input name='label' maxlength='40' placeholder='e.g. Monthly check-in'></div></div><div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>Save photo locally</button></div></form>";
   }
@@ -535,26 +570,34 @@
   function renderAdvancedAnalytics() {
     const days=lastSevenDays();
     const rows=days.map(day=>{
-      const meals=state.meals.filter(x=>x.date===day.key),totals=nutritionTotals(meals);
-      return {label:day.label,date:day.key,logged:meals.length>0,calories:Math.round(totals.calories),protein:Math.round(totals.protein),water:Math.round(num(state.waterByDate[day.key])/100)/10,workouts:state.workouts.filter(x=>x.date===day.key).length};
+      const meals=state.meals.filter(item=>item.date===day.key),totals=nutritionTotals(meals);
+      return {label:day.label,date:day.key,logged:meals.length>0,calories:Math.round(totals.calories),protein:Math.round(totals.protein),water:Math.round(num(state.waterByDate[day.key])/100)/10,workouts:state.workouts.filter(item=>item.date===day.key).length};
     });
     const barGroup=(title,key,unit,color)=>"<div class='analytics-chart-card'><div class='analytics-chart-title'><strong>"+title+"</strong><span>"+unit+"</span></div><div class='analytics-bars'>"+rows.map(row=>{
-      const value=row[key],max=Math.max(1,...rows.map(x=>x[key]));
+      const value=row[key],max=Math.max(1,...rows.map(item=>item[key]));
       const height=value?Math.max(5,value/max*100):2;
       const shown=key==="water"?value.toFixed(1):value;
       return "<div class='analytics-bar-column'><strong>"+(row.logged||key==="water"||key==="workouts"?shown:"—")+"</strong><div class='analytics-bar-track'><i class='"+color+"' style='height:"+height+"%'></i></div><small>"+row.label+"</small></div>";
     }).join("")+"</div></div>";
     const cutoff=new Date();cutoff.setDate(cutoff.getDate()-29);const cutoffKey=dateKey(cutoff);
-    const recentWorkouts=state.workouts.filter(w=>w.date>=cutoffKey&&w.date<=dateKey());
-    const recentSets=recentWorkouts.reduce((sum,w)=>sum+(w.exercises||[]).reduce((a,e)=>a+normaliseSets(e).length,0),0);
-    const volume=recentWorkouts.reduce((sum,w)=>sum+(w.exercises||[]).reduce((a,e)=>a+normaliseSets(e).reduce((b,set)=>b+(num(set.reps)*num(set.weight)),0),0),0);
-    const waterGoalDays=rows.filter(x=>x.water*1000>=num(state.targets.water)&&num(state.targets.water)>0).length;
-    return "<section class='panel advanced-analytics-panel'><div class='panel-head'><div><span class='eyebrow'>TRENDS, NOT GUESSES</span><h2>Advanced analytics</h2><div class='panel-sub'>Daily trends for the last 7 days, plus training totals over 30 days.</div></div><span class='tag'>7D · 30D</span></div>"+
-      "<div class='analytics-summary-grid'><div><strong>"+recentWorkouts.length+"</strong><span>sessions · 30 days</span></div><div><strong>"+recentSets+"</strong><span>working sets · 30 days</span></div><div><strong>"+Math.round(volume).toLocaleString("en-IN")+" kg</strong><span>volume logged · 30 days</span></div><div><strong>"+waterGoalDays+"/7</strong><span>water-goal days</span></div></div>"+
+    const recentWorkouts=state.workouts.filter(item=>item.date>=cutoffKey&&item.date<=dateKey());
+    const recentSets=recentWorkouts.reduce((sum,workout)=>sum+(workout.exercises||[]).reduce((total,exercise)=>total+normaliseSets(exercise).length,0),0);
+    const volume=recentWorkouts.reduce((sum,workout)=>sum+workoutVolume(workout),0);
+    const waterGoalDays=rows.filter(item=>item.water*1000>=num(state.targets.water)&&num(state.targets.water)>0).length;
+    const recentMeals=state.meals.filter(item=>item.date>=cutoffKey&&item.date<=dateKey());
+    const nutritionByDate={};
+    recentMeals.forEach(item=>{nutritionByDate[item.date]=nutritionByDate[item.date]||{calories:0,protein:0};nutritionByDate[item.date].calories+=num(item.calories);nutritionByDate[item.date].protein+=num(item.protein);});
+    const nutritionDays=Object.values(nutritionByDate);
+    const proteinGoalDays=nutritionDays.filter(day=>num(state.targets.protein)>0&&day.protein>=num(state.targets.protein)).length;
+    const activeWorkoutDays=new Set(recentWorkouts.map(item=>item.date)).size;
+    const weightPoints=state.weighIns.filter(item=>item.date>=cutoffKey&&item.date<=dateKey()).sort((a,b)=>a.date.localeCompare(b.date));
+    const weightChange=weightPoints.length>1?round(weightPoints[weightPoints.length-1].weight-weightPoints[0].weight):null;
+    return "<section class='panel advanced-analytics-panel'><div class='panel-head'><div><span class='eyebrow'>TRENDS, NOT GUESSES</span><h2>Advanced analytics</h2><div class='panel-sub'>Seven-day daily trends, plus 30-day consistency and training totals.</div></div><span class='tag'>7D · 30D</span></div>"+
+      "<div class='analytics-summary-grid'><div><strong>"+recentWorkouts.length+"</strong><span>sessions · 30 days</span></div><div><strong>"+activeWorkoutDays+"/30</strong><span>active training days</span></div><div><strong>"+Math.round(volume).toLocaleString("en-IN")+" kg</strong><span>training volume · 30 days</span></div><div><strong>"+proteinGoalDays+"/"+nutritionDays.length+"</strong><span>protein target days</span></div></div>"+
       "<div class='analytics-charts-grid'>"+barGroup("Calories","calories","kcal","calorie")+barGroup("Protein","protein","g","protein")+barGroup("Water","water","L","water")+barGroup("Training","workouts","sessions","workout")+"</div>"+
-      "<p class='small-note'>Training volume is an estimate from logged reps × load. Unrecorded loads are not included. Nutrition trends reflect logged entries only, not meals you did not record.</p></section>";
+      "<div class='analytics-detail-strip'><span>Working sets <strong>"+recentSets+"</strong></span><span>Water goal <strong>"+waterGoalDays+"/7 days</strong></span><span>Weight change <strong>"+(weightChange===null?"Need 2 weigh-ins":(weightChange>0?"+":"")+weightChange+" "+safe(state.profile.unit))+"</strong></span></div>"+
+      "<p class='small-note'>Training volume is an estimate from logged reps × load. Protein-goal consistency uses logged nutrition days only. Weight change compares the first and latest weigh-in within this 30-day window; it is not a body-fat measurement.</p></section>";
   }
-
   function renderProgress() {
     const weights=state.weighIns.slice().sort((a,b)=>a.date.localeCompare(b.date)),latest=weights[weights.length-1],previous=weights.length>1?weights[weights.length-2]:null;
     const delta=latest&&previous?round(latest.weight-previous.weight):null;
@@ -698,16 +741,16 @@
       "<div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>"+(workout?"Update workout":"Save workout")+"</button></div></form>";
   }
   function addWorkout(form) {
-    const v=formValues(form),editing=form.dataset.editing||"";
+    const values=formValues(form),editing=form.dataset.editing||"";
     const exercises=$$(".exercise-entry",$("#exercise-builder")).map(row=>{
-      const details=$$(".set-entry",row).map(set=>({reps:num($("input[name=setReps]",set).value),weight:num($("input[name=setWeight]",set).value)}));
-      return {name:$("input[name=exerciseName]",row).value.trim(),sets:details.length,reps:details.map(x=>x.reps).join(" / "),load:details.length?details[details.length-1].weight:0,setDetails:details};
-    }).filter(x=>x.name&&x.sets);
+      const details=$$(".set-entry",row).map(set=>({reps:num($("input[name=setReps]",set).value),weight:num($("input[name=setWeight]",set).value),rpe:num($("input[name=setRpe]",set).value)||0}));
+      return {name:$("input[name=exerciseName]",row).value.trim(),sets:details.length,reps:details.map(item=>item.reps).join(" / "),load:details.length?details[details.length-1].weight:0,setDetails:details};
+    }).filter(item=>item.name&&item.sets);
     if(!exercises.length){toast("Add at least one exercise with a working set.");return;}
-    const item={id:editing||makeId(),createdAt:editing?(state.workouts.find(x=>x.id===editing)?.createdAt||new Date().toISOString()):new Date().toISOString(),date:v.date||dateKey(),name:v.name.trim(),muscle:v.muscle,duration:num(v.duration),notes:v.notes.trim(),exercises};
-    const idx=state.workouts.findIndex(x=>x.id===editing);
-    if(idx>=0)state.workouts[idx]=item;else state.workouts.push(item);
-    saveState();closeModal();render();toast(idx>=0?"Workout updated.":"Workout saved. Nice work.");
+    const workout={id:editing||makeId(),createdAt:editing?(state.workouts.find(item=>item.id===editing)?.createdAt||new Date().toISOString()):new Date().toISOString(),date:values.date||dateKey(),name:values.name.trim(),muscle:values.muscle,duration:num(values.duration),notes:values.notes.trim(),exercises};
+    const index=state.workouts.findIndex(item=>item.id===editing);
+    if(index>=0)state.workouts[index]=workout;else state.workouts.push(workout);
+    saveState();closeModal();render();toast(index>=0?"Workout updated.":"Workout saved. Nice work.");
   }
   function addWeight(form) {
     const v=formValues(form);state.weighIns.push({id:makeId(),date:v.date,weight:num(v.weight),note:v.note.trim()});state.profile.currentWeight=v.weight;
@@ -782,7 +825,44 @@
     saveState();render();toast(p.name+" added to today's diary.");
   }
   function saveCustomFood(form) {const v=formValues(form);state.customFoods.push({id:makeId(),name:v.name.trim(),serving:v.serving||"1 serving",calories:num(v.calories),protein:num(v.protein),carbs:num(v.carbs),fat:num(v.fat)});saveState();closeModal();render();toast("Custom food saved.");}
-  function savePlannedMeal(form) {const v=formValues(form);state.plannedMeals.push({id:makeId(),name:v.name.trim(),date:v.date,time:v.time,category:v.category,calories:num(v.calories),protein:num(v.protein),carbs:num(v.carbs),fat:num(v.fat)});saveState();closeModal();render();toast("Meal added to your planner.");}
+  function createPlannerMeal(category,name,time,components,date=dateKey()) {
+    const foods=FOOD_LIBRARY.concat(state.customFoods);
+    const ingredients=components.map(component=>{
+      const food=foods.find(item=>String(item.id)===component.id);
+      if(!food)throw new Error("Missing food reference: "+component.id);
+      return {name:food.name,serving:food.serving,quantity:component.quantity,foodId:food.id};
+    });
+    const totals=ingredients.reduce((sum,ingredient)=>{
+      const food=foods.find(item=>String(item.id)===ingredient.foodId),quantity=num(ingredient.quantity);
+      ["calories","protein","carbs","fat","fiber","sugar","calcium","iron","potassium","vitaminA","vitaminC","vitaminD","vitaminB12"].forEach(key=>sum[key]=(sum[key]||0)+num(food[key])*quantity);
+      return sum;
+    },{});
+    return {id:makeId(),name,date,time,category,...Object.fromEntries(Object.entries(totals).map(([key,value])=>[key,round(value)])),ingredients,generatedBy:"fitcheck-indian-plan"};
+  }
+  function generateIndianMealPlan() {
+    const style=$("#meal-plan-style")?.value||"eggitarian",budget=$("#meal-plan-budget")?.value||"budget",today=dateKey();
+    const snack=budget==="budget"
+      ? [{id:"banana",quantity:1},{id:"roasted-chana",quantity:1},{id:"milk",quantity:1}]
+      : [{id:"banana",quantity:1},{id:"greek-yogurt",quantity:1},{id:"milk",quantity:1}];
+    const breakfast=[{id:"moong-chilla",quantity:style==="vegetarian"?1.5:1},{id:"curd",quantity:0.5}];
+    if(style==="eggitarian")breakfast.push({id:"boiled-egg",quantity:2});
+    const lunch=[{id:"rice",quantity:1},{id:"masoor-dal",quantity:1.5},{id:"mixed-veg",quantity:1},{id:"curd",quantity:0.5}];
+    const dinner=[{id:"roti",quantity:2},{id:"soya-chunks",quantity:1.5},{id:"mixed-veg",quantity:1}];
+    if(style==="vegetarian"&&budget==="balanced")dinner.push({id:"lowfat-paneer",quantity:0.5});
+    const plan=[
+      createPlannerMeal("Breakfast",style==="eggitarian"?"Moong chilla, curd & eggs":"Moong chilla & curd","08:30",breakfast,today),
+      createPlannerMeal("Lunch","Rice, masoor dal, sabzi & curd","13:30",lunch,today),
+      createPlannerMeal("Snack",budget==="budget"?"Banana, roasted chana & milk":"Banana, Greek yogurt & milk","17:00",snack,today),
+      createPlannerMeal("Dinner",style==="vegetarian"&&budget==="balanced"?"Roti, soya, paneer & sabzi":"Roti, soya chunks & sabzi","20:30",dinner,today)
+    ];
+    state.plannedMeals=state.plannedMeals.filter(item=>!(item.date===today&&item.generatedBy==="fitcheck-indian-plan")).concat(plan);
+    saveState();render();toast("Today's Indian meal plan is ready. Review each meal and log it when eaten.");
+  }
+  function savePlannedMeal(form) {
+    const values=formValues(form);
+    state.plannedMeals.push({id:makeId(),name:values.name.trim(),date:values.date,time:values.time,category:values.category,calories:num(values.calories),protein:num(values.protein),carbs:num(values.carbs),fat:num(values.fat)});
+    saveState();closeModal();render();toast("Meal added to your planner.");
+  }
   function saveMeasurements(form) {
     const v=formValues(form),item={id:makeId(),date:v.date,note:v.note.trim(),waist:num(v.waist)||null,chest:num(v.chest)||null,arms:num(v.arms)||null,thigh:num(v.thigh)||null};
     if(!item.waist&&!item.chest&&!item.arms&&!item.thigh){toast("Enter at least one measurement.");return;}
@@ -823,6 +903,8 @@
     if(action==="add-reminder")openModal("Create a reminder",reminderForm(),"BUILD YOUR ROUTINE");
     if(action==="enable-notifications")enableNotifications();
     if(action==="plan-meal")openModal("Plan a meal",planMealForm(),"MEAL PLANNER");
+    if(action==="generate-indian-plan")generateIndianMealPlan();
+    if(action==="generate-indian-plan")generateIndianMealPlan();
     if(action==="plan-saved-meal"){const saved=state.savedMeals.find(x=>x.id===id);if(saved){state.plannedMeals.push({...saved,id:makeId(),date:dateKey(),time:"19:00"});saveState();render();toast(saved.name+" added to your plan.");}}
     if(action==="log-planned-meal"){const planned=state.plannedMeals.find(x=>x.id===id);if(planned){openModal("Log planned meal",mealForm(planned),"MEAL PLANNER");const form=$("#meal-form");if(form)form.dataset.plannedId=id;}}
     if(action==="toggle-habit"){state.habitChecks=state.habitChecks||{};state.habitChecks[dateKey()]={...(state.habitChecks[dateKey()]||{}),[id]:!state.habitChecks[dateKey()]?.[id]};saveState();render();toast(state.habitChecks[dateKey()][id]?"Habit checked off.":"Habit check-in removed.");}
@@ -1019,9 +1101,14 @@
       result.skipped++;
     }
     if(changed){
+      const saved=saveState();
+      if(!saved){
+        state.meals=beforeState.meals;state.workouts=beforeState.workouts;state.waterByDate=beforeState.waterByDate;
+        result.skipped=actions.length;result.meals=0;result.waterMl=0;result.waterEntries=0;result.exercises=0;result.unmeasuredExercises=0;result.workoutSessions=0;
+        lastAIUndo=null;return result;
+      }
       lastAIUndo={before:beforeState,after:JSON.stringify({meals:state.meals,workouts:state.workouts,waterByDate:state.waterByDate})};
       result.canUndo=true;
-      saveState();
       if(currentPage!=="ai")render();
       const parts=[];
       if(result.meals)parts.push(result.meals+" food/drink entr"+(result.meals===1?"y":"ies"));
@@ -1055,7 +1142,27 @@
     undoLastAIEntries:undoLastAIEntries,
     applyCloudState:incoming=>{const p={...STARTER.profile,...((incoming||{}).profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...(incoming||{}),profile:p,targets:{...STARTER.targets,...((incoming||{}).targets||{})}};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
     notify:toast,
-    openSettings:()=>{currentPage="settings";render();}
+    openSettings:()=>{currentPage="settings";render();},
+    previewAIEntries:actions=>{
+      const validCategories=["Breakfast","Lunch","Snack","Dinner"];
+      const validMuscles=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Core","Full body","Cardio","Other"];
+      const items=[];
+      (Array.isArray(actions)?actions:[]).slice(0,12).forEach(action=>{
+        if(!action||typeof action!=="object")return;
+        if(action.type==="meal"){
+          const name=String(action.name||"").trim(),values=[action.calories,action.protein,action.carbs,action.fat].map(Number);
+          if(!name||!values.every(value=>Number.isFinite(value)&&value>=0))return;
+          items.push({type:"meal",name,category:validCategories.find(item=>item.toLowerCase()===String(action.category||"").toLowerCase())||"Snack",date:safeAILogDate(action.date),calories:round(values[0]),protein:round(values[1]),carbs:round(values[2]),fat:round(values[3])});
+        }else if(action.type==="water"){
+          const ml=Number(action.ml);if(Number.isFinite(ml)&&ml>=30&&ml<=10000)items.push({type:"water",ml:Math.round(ml),date:safeAILogDate(action.date)});
+        }else if(action.type==="workout"){
+          const muscle=validMuscles.find(item=>item.toLowerCase()===String(action.muscle||"").toLowerCase());
+          const exercises=(Array.isArray(action.exercises)?action.exercises:[]).map(item=>({name:String(item?.name||"").trim(),sets:Array.isArray(item?.sets)?item.sets.length:0})).filter(item=>item.name);
+          if(muscle&&exercises.length)items.push({type:"workout",name:String(action.name||muscle+" session").slice(0,60),muscle,date:safeAILogDate(action.date),exercises});
+        }
+      });
+      return items;
+    }
   };
   render();checkReminders();window.setInterval(checkReminders,15000);
   window.setInterval(()=>{coachNoteIndex=(coachNoteIndex+1)%COACH_NOTES.length;const note=COACH_NOTES[coachNoteIndex];const title=$("#coach-note-title"),copy=$("#coach-note-text"),count=$("#coach-note-count");if(title&&copy){title.textContent=note.title;copy.textContent=note.text;if(count)count.textContent="NOTE "+String(coachNoteIndex+1).padStart(2,"0");}},5500);
