@@ -1151,7 +1151,7 @@
         if(!action||typeof action!=="object")return;
         if(action.type==="meal"){
           const name=String(action.name||"").trim(),values=[action.calories,action.protein,action.carbs,action.fat].map(Number);
-          if(!name||!values.every(value=>Number.isFinite(value)&&value>=0))return;
+          if(!name||name.length>70||!values.every(value=>Number.isFinite(value)&&value>=0)||values[0]>15000||values[1]>1000||values[2]>2000||values[3]>1000)return;
           items.push({type:"meal",name,category:validCategories.find(item=>item.toLowerCase()===String(action.category||"").toLowerCase())||"Snack",date:safeAILogDate(action.date),calories:round(values[0]),protein:round(values[1]),carbs:round(values[2]),fat:round(values[3])});
         }else if(action.type==="water"){
           const ml=Number(action.ml);if(Number.isFinite(ml)&&ml>=30&&ml<=10000)items.push({type:"water",ml:Math.round(ml),date:safeAILogDate(action.date)});
