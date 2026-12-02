@@ -325,11 +325,12 @@
     const exercises=workout?(workout.exercises||[]):[];
     const rows=exercises.length?exercises.map(exerciseRow).join(""):exerciseRow();
     const focuses=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Core","Full body","Cardio","Other"];
+    const exerciseSuggestions=[...new Set(Object.values(EXERCISE_LIBRARY).flat().concat(state.workouts.flatMap(session=>(session.exercises||[]).map(item=>item.name))).filter(Boolean))].slice(0,100);
     return "<form id='workout-form' data-editing='"+safe(workout?workout.id:"")+"'><div class='form-grid'><div class='form-field'><label for='workout-name'>Session name</label><input id='workout-name' name='name' required maxlength='60' placeholder='e.g. Chest day' value='"+safe(workout?workout.name:"")+"'></div>"+
       "<div class='form-field'><label for='workout-muscle'>Focus</label><select id='workout-muscle' name='muscle'>"+focuses.map(n=>"<option "+(workout&&workout.muscle===n?"selected":"")+">"+n+"</option>").join("")+"</select></div>"+
       "<div class='form-field'><label for='workout-duration'>Duration (minutes)</label><input id='workout-duration' name='duration' type='number' min='0' max='600' value='"+safe(workout?workout.duration:60)+"'></div>"+
       "<div class='form-field'><label for='workout-date'>Date</label><input id='workout-date' name='date' type='date' value='"+safe(workout?workout.date:dateKey())+"' required></div></div>"+
-      "<div class='section-title'>Exercises and working sets</div><div class='exercise-builder' id='exercise-builder'>"+rows+"</div><button type='button' class='btn btn-secondary btn-small' style='margin-top:12px' data-action='add-exercise'>＋ Add exercise</button>"+
+      "<div class='section-title'>Exercises and working sets</div><div class='exercise-builder' id='exercise-builder'>"+rows+"</div><datalist id='exercise-suggestions'>"+exerciseSuggestions.map(name=>"<option value='"+safe(name)+"'></option>").join("")+"</datalist><button type='button' class='btn btn-secondary btn-small' style='margin-top:12px' data-action='add-exercise'>＋ Add exercise</button>"+
       "<div class='form-field' style='margin-top:14px'><label for='workout-notes'>Session notes</label><textarea id='workout-notes' name='notes' rows='2' maxlength='500' placeholder='How did the session feel?'>"+safe(workout?workout.notes:"")+"</textarea></div>"+
       "<div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>"+(workout?"Update workout":"Save workout")+"</button></div></form>";
   }
