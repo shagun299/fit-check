@@ -727,3 +727,366 @@ body.theme-light .planner-exercise-animation{background:#edf2f4}
   .planner-exercise-visual-pair>.planner-exercise-animation{aspect-ratio:190 / 126}
   .planner-exercise-visual-pair>.planner-exercise-visual img{padding:2px}
 }
+
+
+/* iOS-INSPIRED UX REFRESH · legible type, clear contrast, soft materials */
+:root{
+  --bg:#0b0c10;
+  --panel:#17181d;
+  --panel-2:#222329;
+  --panel-3:#2d2f36;
+  --line:rgba(255,255,255,.11);
+  --text:#f5f6fa;
+  --muted:#b4b8c2;
+  --soft:#d9dbe2;
+  --lime:#0a84ff;
+  --lime-dark:#006ee6;
+  --blue:#64d2ff;
+  --orange:#ff9f0a;
+  --pink:#ff375f;
+  --radius:20px;
+  --shadow:0 16px 44px rgba(0,0,0,.24);
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+  font-size:16px;
+  line-height:1.6;
+  letter-spacing:0;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4,.brand,.stat-value,.rest-timer-display{
+  font-family:var(--font-display);
+  letter-spacing:-.45px;
+}
+body.theme-light{
+  --bg:#f2f2f7;
+  --panel:rgba(255,255,255,.96);
+  --panel-2:#f8f8fa;
+  --panel-3:#e9e9ef;
+  --line:rgba(60,60,67,.15);
+  --text:#17181c;
+  --muted:#626773;
+  --soft:#3f424b;
+  --lime:#007aff;
+  --lime-dark:#0066d6;
+  --blue:#007aff;
+  --orange:#a86100;
+  --pink:#cf244d;
+  --shadow:0 12px 35px rgba(25,35,55,.07);
+  background:var(--bg);
+  color:var(--text);
+}
+.sidebar{
+  background:rgba(20,21,26,.88);
+  border-right:1px solid var(--line);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  backdrop-filter:blur(24px) saturate(180%);
+}
+body.theme-light .sidebar{
+  background:rgba(255,255,255,.84);
+  border-right-color:var(--line);
+}
+.topbar{
+  height:68px;
+  background:rgba(15,16,21,.82);
+  border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  backdrop-filter:blur(24px) saturate(180%);
+}
+body.theme-light .topbar{
+  background:rgba(248,248,252,.82);
+  border-bottom-color:var(--line);
+}
+.mobile-nav{
+  background:rgba(27,28,34,.84)!important;
+  border-top:1px solid var(--line)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+}
+body.theme-light .mobile-nav{
+  background:rgba(250,250,255,.86)!important;
+  border-top-color:var(--line)!important;
+}
+.sidebar,.topbar,.mobile-nav,.panel,.stat-card,.modal,.planner-day-card,
+.food-card,.workout-history-card,.exercise-entry,.habit-card{
+  border-color:var(--line);
+}
+.panel,.stat-card,.planner-day-card,.habit-card,.cloud-sync-panel{
+  border-radius:20px;
+  box-shadow:var(--shadow);
+}
+.stat-card{padding:18px 19px;min-height:116px}
+.panel{padding:19px}
+.page-heading{margin-bottom:23px}
+.page-heading h1{font-size:clamp(28px,2.5vw,34px);line-height:1.16}
+.page-heading p{font-size:15px;line-height:1.65;color:var(--muted)}
+.panel-head h2,.cloud-sync-heading h2,.ai-side-panel h2{font-size:17px;line-height:1.35}
+.section-title{font-size:18px;line-height:1.35}
+.panel-sub,.stat-top,.stat-foot,.list-copy span,.list-meta small,
+.form-hint,.small-note,.footer,.nutrition-source-note,.food-result-count,
+.food-source,.planner-footnote,.progression-empty,.workout-volume-line{
+  font-size:13px!important;
+  line-height:1.55!important;
+  color:var(--muted);
+}
+.eyebrow,.side-label{
+  color:#aeb7c5;
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:1.05px;
+}
+body.theme-light .eyebrow,body.theme-light .side-label{color:#596372}
+#view-root small{
+  font-size:max(12.5px,.86em)!important;
+  line-height:1.5!important;
+  color:var(--muted);
+}
+#view-root p{
+  line-height:1.65;
+}
+#view-root .planner-main-head p,
+#view-root .planner-empty p,
+#view-root .planner-week-summary p,
+#view-root .planner-replacement-modal>p,
+#view-root .ai-welcome p,
+#view-root .habit-card p,
+#view-root .habit-note p,
+#view-root .coach-note-copy p,
+#view-root .nutrition-visual-banner p{
+  font-size:14px!important;
+  line-height:1.65!important;
+  color:var(--soft);
+}
+#view-root .planner-exercise-main strong,
+#view-root .progression-item>div:first-child strong,
+#view-root .ai-action-review li strong,
+#view-root .planner-replacement-option strong{
+  font-size:14px!important;
+  line-height:1.45;
+  color:var(--text);
+}
+#view-root .planner-exercise-main span,
+#view-root .planner-exercise-main small,
+#view-root .planner-day-head small,
+#view-root .planner-status,
+#view-root .planner-plan-meta,
+#view-root .planner-day-date,
+#view-root .planner-config-title small,
+#view-root .planner-config-grid .form-field>span,
+#view-root .planner-muscle-map label>span,
+#view-root .planner-equipment-grid label,
+#view-root .planner-preference-actions .small-note,
+#view-root .planner-week-progress small,
+#view-root .planner-week-tab small,
+#view-root .ai-message-label,
+#view-root .ai-status-line,
+#view-root .ai-message-bubble,
+#view-root .daily-goal-card>div:first-child span,
+#view-root .analytics-summary-grid span,
+#view-root .analytics-chart-title span,
+#view-root .workout-mode-stat span,
+#view-root .habit-card-footer small{
+  font-size:12.5px!important;
+  line-height:1.5!important;
+}
+#view-root .planner-day-head h3,
+#view-root .planner-week-summary h3,
+#view-root .planner-empty h3,
+#view-root .planner-settings>summary b,
+#view-root .planner-config-title strong,
+#view-root .habit-card h3{
+  font-size:16px!important;
+  line-height:1.35;
+}
+#view-root .planner-config-grid select,
+#view-root .planner-muscle-map select,
+#view-root .indian-plan-controls select{
+  font-size:14px!important;
+  min-height:44px;
+}
+#view-root .form-field label,
+#view-root .indian-plan-controls label span,
+#view-root .ai-data-consent label{
+  font-size:13.5px!important;
+  line-height:1.45;
+  color:var(--soft);
+}
+#view-root .form-field input,
+#view-root .form-field select,
+#view-root .form-field textarea,
+#view-root .search-input,
+#view-root input,
+#view-root select,
+#view-root textarea{
+  font-size:15px;
+  min-height:44px;
+  border-radius:13px;
+}
+#view-root .form-field input::placeholder,
+#view-root .form-field textarea::placeholder,
+#view-root .search-input::placeholder{
+  color:#9299a6;
+  opacity:1;
+}
+.btn,.cloud-top-btn,.water-actions button{
+  min-height:42px;
+  border-radius:14px;
+  font-size:13.5px;
+  font-weight:700;
+  letter-spacing:0;
+}
+.btn-primary{
+  color:#fff;
+  background:var(--lime);
+  border-color:transparent;
+  box-shadow:0 5px 18px rgba(10,132,255,.2);
+}
+.btn-primary:hover{
+  background:var(--lime-dark);
+  box-shadow:0 7px 22px rgba(10,132,255,.25);
+}
+.btn-secondary{
+  background:var(--panel-2);
+  border-color:var(--line);
+  color:var(--text);
+}
+.btn-ghost{
+  border-color:var(--line);
+  color:var(--soft);
+}
+.btn-small{min-height:36px;font-size:12.5px;padding:7px 11px}
+.nav-link{
+  min-height:44px;
+  border-radius:13px;
+  font-size:14px;
+  color:var(--soft);
+}
+.nav-link.active{
+  background:rgba(10,132,255,.16);
+  color:#59aaff;
+}
+body.theme-light .nav-link{color:#424957}
+body.theme-light .nav-link.active{
+  color:#006de5;
+  background:rgba(0,122,255,.1);
+}
+.privacy-card{
+  border-radius:15px;
+  background:var(--panel-2);
+  border-color:var(--line);
+}
+.privacy-card strong{font-size:13px;color:var(--text)}
+.privacy-card p{font-size:12px;line-height:1.5;color:var(--muted)}
+.today-pill{
+  border-radius:999px;
+  background:var(--panel-2);
+  border-color:var(--line);
+  color:var(--soft);
+  font-size:12px;
+}
+.breadcrumb,.breadcrumb strong{font-size:13px}
+.breadcrumb span{font-size:10px}
+.tag{
+  border-radius:999px;
+  padding:5px 9px;
+  font-size:11.5px;
+}
+.list-item,.food-card,.workout-history-card,.exercise-entry,
+.routine-exercise-card,.saved-routine-card,.saved-meal-card,.planned-meal{
+  border-radius:15px;
+  border-color:var(--line);
+}
+.list-item{padding:12px;background:var(--panel-2)}
+.list-copy strong{font-size:14px;line-height:1.4}
+.list-copy span,.list-meta small{font-size:12px}
+.empty-state{
+  border-radius:16px;
+  color:var(--muted);
+  padding:24px 16px;
+}
+.empty-state strong{font-size:15px;color:var(--text)}
+.empty-state span{font-size:13px;line-height:1.6}
+.chart-label{font-size:11px}
+.activity-day span,.activity-day small{font-size:11px}
+.week-day span,.week-day strong{font-size:12px}
+.modal{
+  border-radius:22px;
+  border-color:var(--line);
+  background:var(--panel);
+  box-shadow:0 22px 70px rgba(0,0,0,.3);
+}
+.modal-head h2{font-size:22px}
+.toast{
+  border-radius:15px;
+  font-size:14px;
+  padding:13px 16px;
+  background:var(--panel-2);
+  color:var(--text);
+  border:1px solid var(--line);
+}
+.mobile-nav button{
+  min-height:58px;
+  padding:7px 2px;
+  gap:5px;
+  font:650 11.5px/1.25 var(--font-ui);
+  color:var(--muted);
+}
+.mobile-nav button span{font-size:20px}
+.mobile-nav button.active{color:var(--lime)}
+.sidebar-close,.mobile-menu,.theme-toggle,.icon-button{
+  border-radius:13px;
+}
+.sidebar-close,.mobile-menu,.theme-toggle{
+  border:1px solid var(--line);
+  background:var(--panel-2);
+  color:var(--text);
+}
+.icon-button{color:var(--soft)}
+.icon-button:hover{background:var(--panel-3);color:var(--text)}
+:focus-visible{
+  outline:3px solid rgba(10,132,255,.72);
+  outline-offset:3px;
+}
+@media(max-width:720px){
+  .topbar{height:62px;padding:0 12px}
+  .page-content{padding:18px 13px calc(104px + env(safe-area-inset-bottom))}
+  .page-heading h1{font-size:27px}
+  .page-heading p{font-size:14px}
+  .panel{padding:15px;border-radius:18px}
+  .panel-head h2{font-size:16px}
+  .stat-card{padding:13px;min-height:104px}
+  .stat-top,.stat-foot{font-size:12px!important}
+  .stat-value{font-size:22px}
+  .btn,.cloud-top-btn{font-size:13px}
+  .mobile-nav{
+    padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+    min-height:calc(67px + env(safe-area-inset-bottom));
+    grid-template-columns:repeat(6,minmax(0,1fr));
+  }
+  .mobile-nav button{font-size:10.5px;min-width:0}
+  .mobile-nav button span{font-size:19px}
+  .planner-exercise-row{gap:9px}
+  .planner-exercise-visual-pair{max-width:100%}
+  .planner-exercise-main strong{font-size:13.5px!important}
+  .planner-day-actions .btn{flex:1}
+  .modal{border-radius:23px 23px 0 0;max-height:90dvh}
+  .toast-region{left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom))}
+  .toast{text-align:center}
+}
+@media(max-width:380px){
+  .mobile-nav button{font-size:9.5px}
+  .page-content{padding-left:11px;padding-right:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .panel,.stat-card,.planner-day-card,.food-card,.list-item,.btn{
+    transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  }
+  .panel:hover,.stat-card:hover,.planner-day-card:hover{
+    border-color:rgba(10,132,255,.22);
+  }
+}
