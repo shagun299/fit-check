@@ -2310,3 +2310,29 @@ body.is-offline .cloud-top-btn{opacity:.7}
 @media(prefers-reduced-motion:reduce){
   .food-favorite,.live-mini-dot,.live-workout-clock{animation:none!important;transition:none!important}
 }
+
+
+/* Final interaction refinements */
+.live-exercise-name{display:grid;gap:4px;min-width:0;flex:1;color:var(--muted);font-size:10px;font-weight:650}
+.live-exercise-name input{
+  width:100%;min-width:0;height:36px;min-height:36px;
+  padding:7px 9px;border:1px solid var(--line);border-radius:9px;
+  background:var(--panel);color:var(--text);font:700 13px var(--font-ui);
+}
+.live-rest-controls{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:10px;margin-top:12px;padding:10px 11px;
+  border:1px solid var(--line);border-radius:11px;background:var(--panel-2);
+}
+.live-rest-controls>div:first-child{display:grid;gap:2px}
+.live-rest-controls>div:first-child span{font-size:10px;color:var(--muted)}
+.live-rest-controls>div:first-child strong{font-size:18px;font-variant-numeric:tabular-nums}
+.live-rest-controls>div:last-child{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.live-rest-controls .btn{min-height:30px;padding:5px 8px;font-size:10px}
+.food-quick-section[hidden]{display:none!important}
+@media(max-width:720px){
+  .live-exercise-name input{height:34px;min-height:34px;font-size:12px}
+  .live-rest-controls{align-items:flex-start;flex-direction:column}
+  .live-rest-controls>div:last-child{width:100%}
+  .live-rest-controls .btn{flex:1}
+}
