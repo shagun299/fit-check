@@ -822,13 +822,13 @@
   }
 
   function renderWorkouts() {
-    const totalSets=state.workouts.reduce((sum,workout)=>sum+(workout.exercises||[]).reduce((all,exercise)=>all+normaliseSets(exercise).length,0),0);
+    const totalSets=state.workouts.reduce((sum,workout)=>
+      sum+(workout.exercises||[]).reduce((all,exercise)=>all+normaliseSets(exercise).length,0),0);
     const minutes=state.workouts.reduce((sum,workout)=>sum+num(workout.duration),0);
-    const editing=editingRoutineId?state.routines.find(item=>item.id===editingRoutineId):null;
     return "<div class='page-heading'><div><span class='eyebrow'>SHOW UP. PUT IN THE WORK.</span><h1>Workout studio</h1><p>Plan training days, log each working set and keep your strength moving.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-workout'>＋ Quick log</button></div></div>"+
-      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderActiveWorkoutPanel()+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+
+      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Exercise records",bestExerciseRecords().length,"records","Your strongest logged sets","✳")+"</div>"+
+      renderActiveWorkoutPanel()+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+
       "<section class='panel progression-panel'><div class='panel-head'><div><span class='eyebrow'>SMART STRENGTH REVIEW</span><h2>Progressive overload tracker</h2><div class='panel-sub'>Compare your two latest logged sessions for each exercise using reps × load.</div></div><span class='tag'>TREND</span></div>"+renderProgressiveOverload()+"</section>"+
-      "<section class='panel routine-studio-panel'><div class='panel-head'><div><span class='eyebrow'>PLAN · SAVE · REPEAT</span><h2>Routine studio</h2><div class='panel-sub'>Build a routine once and load it into your workout when you train.</div></div><span class='tag'>PERSONAL PLAN BUILDER</span></div><div class='routine-studio-grid'><div class='routine-builder-column'>"+routineBuilder(editing)+"</div><aside class='routine-saved-column'><div class='saved-routine-heading'><div><h3>Saved routines</h3><p>"+state.routines.length+" training day(s) ready</p></div><span class='saved-count'>"+state.routines.length+"</span></div>"+renderSavedRoutines()+"</aside></div></section>"+
       "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section></div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
       "<section class='panel session-history-panel'><div class='panel-head'><div><h2>Session history</h2><div class='panel-sub'>Open a workout to inspect each set or edit it.</div></div><button class='inline-link' data-action='add-workout'>＋ Log workout</button></div>"+renderWorkoutItems(state.workouts,true)+"</section>";
   }
