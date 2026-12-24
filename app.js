@@ -753,8 +753,17 @@
       card.hidden=!(matchText&&matchCategory);
       if(!card.hidden)visible++;
     });
+    const sections=$$("[data-food-section]");
+    let visibleSections=0;
+    sections.forEach((section,index)=>{
+      const shown=$$("[data-food-card]",section).filter(card=>!card.hidden).length;
+      section.hidden=shown===0;
+      if(shown)visibleSections++;
+      if(query||category) section.open=shown>0;
+      else if(!section.hidden) section.open=index===0;
+    });
     const count=$("#food-result-count");
-    if(count)count.textContent="Showing "+visible+" of "+cards.length+" foods";
+    if(count)count.textContent="Showing "+visible+" of "+cards.length+" foods across "+visibleSections+" categories";
   }
     function savedMealCard(preset) {
     return "<article class='saved-meal-card'><div><strong>"+safe(preset.name)+"</strong><span>"+Math.round(preset.calories)+" kcal · "+round(preset.protein)+"g protein</span></div><button class='btn btn-primary btn-small' data-action='use-saved-meal' data-id='"+safe(preset.id)+"'>Add today</button><button class='icon-button' data-action='delete-saved-meal' data-id='"+safe(preset.id)+"' aria-label='Remove saved meal'>×</button></article>";
@@ -775,10 +784,14 @@
     const meals=todayMeals(),totals=nutritionTotals(meals),targets=state.targets,dates=[...new Set(state.meals.map(x=>x.date))].sort().reverse().slice(0,7);
     const foods=FOOD_LIBRARY.concat(state.customFoods);
     const categories=[...new Set(foods.map(food=>food.group||"Other"))].sort((a,b)=>a.localeCompare(b));
+    const foodSections=categories.map((category,index)=>{
+      const items=foods.filter(food=>(food.group||"Other")===category);
+      return "<details class='food-category-section' data-food-section='"+safe(category)+"' "+(index===0?"open":"")+"><summary class='food-category-heading'><span class='food-category-name'>"+safe(category)+"</span><span class='food-category-count'>"+items.length+" foods</span><span class='food-category-chevron' aria-hidden='true'>⌄</span></summary><div class='food-category-grid'>"+items.map(foodCard).join("")+"</div></details>";
+    }).join("");
     return "<div class='page-heading'><div><span class='eyebrow'>NUTRITION</span><h1>Food & nutrition</h1><p>Log meals and keep track of your daily intake.</p></div><div class='heading-actions'><button class='btn btn-primary' data-action='add-meal'>＋ Custom meal</button></div></div>"+
       "<div class='grid stats-grid'>"+statCard("Calories",Math.round(totals.calories),"kcal","Target: "+targets.calories+" kcal","◉")+statCard("Protein",round(totals.protein),"g","Target: "+targets.protein+" g","✳")+statCard("Carbohydrates",round(totals.carbs),"g","Target: "+targets.carbs+" g","⌁")+statCard("Fat",round(totals.fat),"g","Target: "+targets.fat+" g","◍")+"</div>"+
       "<section class='panel food-library-panel'><div class='panel-head'><div><h2>Food library</h2><div class='panel-sub'>"+foods.length+" foods available. Search by food name or filter by category.</div></div><button class='btn btn-secondary btn-small' data-action='add-custom-food'>＋ Custom food</button></div>"+
-      "<div class='food-library-controls'><input class='search-input' id='food-search' type='search' placeholder='Search roti, rice, paneer, eggs, milk...' autocomplete='off'><select class='search-input food-category-filter' id='food-category-filter' aria-label='Filter foods by category'><option value=''>All categories</option>"+categories.map(category=>"<option value='"+safe(category)+"'>"+safe(category)+"</option>").join("")+"</select></div><small class='food-result-count' id='food-result-count'>Showing "+foods.length+" of "+foods.length+" foods</small><div class='food-library-grid' id='food-library-grid'>"+foods.map(foodCard).join("")+"</div></section><p class='nutrition-source-note'>Nutrition references include <a href='https://fdc.nal.usda.gov/' target='_blank' rel='noopener'>USDA FoodData Central</a>, <a href='https://www.nin.res.in/ebooks/IFCT2017.pdf' target='_blank' rel='noopener'>ICMR–NIN Indian Food Composition Tables</a> and the <a href='https://www.anuvaad.org.in/indian-nutrient-databank/' target='_blank' rel='noopener'>Indian Nutrient Databank</a>. USDA entries link to their source record and use the stated household serving where available; other values are FitCheck reference estimates. Actual recipes, brands and portions vary.</p>"+
+      "<div class='food-library-controls'><input class='search-input' id='food-search' type='search' placeholder='Search roti, rice, paneer, eggs, milk...' autocomplete='off'><select class='search-input food-category-filter' id='food-category-filter' aria-label='Filter foods by category'><option value=''>All categories</option>"+categories.map(category=>"<option value='"+safe(category)+"'>"+safe(category)+"</option>").join("")+"</select></div><small class='food-result-count' id='food-result-count'>Showing "+foods.length+" of "+foods.length+" foods</small><div class='food-library-sections' id='food-library-grid'>"+foodSections+"</div></section><p class='nutrition-source-note'>Nutrition references include <a href='https://fdc.nal.usda.gov/' target='_blank' rel='noopener'>USDA FoodData Central</a>, <a href='https://www.nin.res.in/ebooks/IFCT2017.pdf' target='_blank' rel='noopener'>ICMR–NIN Indian Food Composition Tables</a> and the <a href='https://www.anuvaad.org.in/indian-nutrient-databank/' target='_blank' rel='noopener'>Indian Nutrient Databank</a>. USDA entries link to their source record and use the stated household serving where available; other values are FitCheck reference estimates. Actual recipes, brands and portions vary.</p>"+
       "<div class='grid nutrition-two-col'><section class='panel'><div class='panel-head'><div><h2>Today's food diary</h2><div class='panel-sub'>"+prettyDate(dateKey(),{weekday:"long",day:"numeric",month:"long"})+" · "+meals.length+" entries</div></div><span class='tag'>TODAY</span></div>"+renderMealItems(meals,true)+"</section>"+
       "<section class='panel'><div class='panel-head'><div><h2>Macro targets</h2><div class='panel-sub'>Today's progress</div></div><button class='inline-link' data-page='settings'>Edit targets →</button></div><div class='macro-list'>"+macroRow("Calories",totals.calories,targets.calories,"","kcal")+macroRow("Protein",totals.protein,targets.protein,"","g")+macroRow("Carbs",totals.carbs,targets.carbs,"carbs","g")+macroRow("Fat",totals.fat,targets.fat,"fat","g")+"</div></section></div>"+
       "<section class='panel'><div class='panel-head'><div><h2>Saved meals</h2><div class='panel-sub'>One-tap logging for meals you often repeat</div></div></div>"+(state.savedMeals.length?"<div class='saved-meal-list'>"+state.savedMeals.map(savedMealCard).join("")+"</div>":emptyState("✳","No saved meals yet","Tick 'Save as quick meal' when adding a meal to keep it here."))+"</section>"+
