@@ -459,7 +459,7 @@
   function plannerWeekStart(date=new Date()) {const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
   function plannerAddDays(key,count) {const d=dateFromKey(key);d.setDate(d.getDate()+count);return dateKey(d);}
   function plannerConfigFromForm(form) {
-    const values=formValues(form),trainingDays=$$("input[name=trainingDays]:checked",form).map(x=>x.value),equipment=$$("input[name=plannerEquipment]:checked",form).map(x=>x.value),dayMuscles={};
+    const values=formValues(form),trainingDays=$$("input[name=trainingDays]:checked",form).map(x=>x.value),equipment=$$("input[name=plannerEquipment]:checked",form).map(x=>x.value),dayMuscles={};if(!equipment.length)equipment.push("bodyweight");
     PLANNER_DAYS.forEach(day=>{dayMuscles[day]=values["muscle-"+day]||"Rest";});
     return {experience:values.experience||"beginner",goal:values.goal||state.profile.goal||"Body recomposition",sessionMinutes:clamp(num(values.sessionMinutes)||60,25,150),splitStyle:values.splitStyle==="automatic"?"automatic":"custom",trainingDays,dayMuscles,equipment};
   }
@@ -564,7 +564,7 @@
     saveState();closeModal();render();toast(old+" replaced with "+current.name+".");
   }
   function markPlannerEquipmentUnavailable(equipment) {
-    const config=state.workoutPlanner.config;config.equipment=(config.equipment||[]).filter(x=>x!==equipment);
+    const config=state.workoutPlanner.config;config.equipment=(config.equipment||[]).filter(x=>x!==equipment);if(!config.equipment.length)config.equipment.push("bodyweight");
     const plan=state.workoutPlanner.activePlan;let replacements=0;
     if(plan)plan.weeks.forEach(week=>week.days.forEach(day=>day.exercises.forEach(exercise=>{
       if(exercise.equipment!==equipment)return;
@@ -574,7 +574,7 @@
       const pick=options[(week.number+day.exercises.indexOf(exercise))%options.length];
       exercise.replacedFrom=exercise.name;exercise.name=pick.name;exercise.equipment=pick.equipment;exercise.pattern=pick.pattern;exercise.isManualReplacement=true;replacements++;
     })));
-    saveState();closeModal();render();toast(replacements?plannerEquipmentLabel(equipment)+" removed. "+replacements+" planned exercise(s) updated.":plannerEquipmentLabel(equipment)+" removed from future plans.");
+    if(plan)plan.config=clone(config);saveState();closeModal();render();toast(replacements?plannerEquipmentLabel(equipment)+" removed. "+replacements+" planned exercise(s) updated.":plannerEquipmentLabel(equipment)+" removed from future plans.");
   }
   function startPlannedWorkout(weekIndex,dayId) {
     const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId);if(!day)return;
@@ -582,7 +582,7 @@
       const previous=previousExercise(exercise.name,day.date),reps=Number(String(exercise.repRange).match(/\d+/)?.[0]||10),load=previous?previous.weight:0;
       return {name:exercise.name,sets:exercise.sets,reps:String(reps),load:load,setDetails:Array.from({length:exercise.sets},()=>({reps:reps,weight:load}))};
     });
-    const workout={id:"",name:day.title,muscle:day.focus,date:day.date,duration:state.workoutPlanner.config.sessionMinutes,notes:"Created from FitCheck's 8-week planner · Week "+week.number,exercises:exercises,plannerWeekIndex:weekIndex,plannerDayId:day.id};
+    const workout={id:"",name:day.title,muscle:day.focus,date:dateKey(),duration:state.workoutPlanner.config.sessionMinutes,notes:"Created from FitCheck's 8-week planner · Week "+week.number,exercises:exercises,plannerWeekIndex:weekIndex,plannerDayId:day.id};
     openModal("Start "+day.title,workoutForm(workout),"ADAPTIVE WORKOUT PLANNER");const form=$("#workout-form");if(form){form.dataset.planWeek=String(weekIndex);form.dataset.planDay=day.id;}
   }
   function skipPlannedWorkout(weekIndex,dayId) {
