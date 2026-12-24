@@ -669,3 +669,61 @@ body.theme-light .planner-exercise-visual{background:#edf2f4;border-color:#dce4e
  .planner-exercise-visual{width:min(100%,170px);height:116px}
  .planner-exercise-row>.btn{padding:6px 7px}
 }
+
+
+/* INLINE SVG EXERCISE MOTION · paired, equal-sized demo panels */
+.planner-exercise-visual-pair{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  width:100%;
+  max-width:390px;
+  margin:7px 0 8px;
+  align-items:stretch;
+}
+.planner-exercise-visual-pair>.planner-exercise-visual,
+.planner-exercise-visual-pair>.planner-exercise-animation{
+  width:100%;
+  max-width:none;
+  height:auto;
+  aspect-ratio:190 / 126;
+  min-width:0;
+  border:1px solid var(--line);
+  border-radius:8px;
+  overflow:hidden;
+}
+.planner-exercise-visual-pair>.planner-exercise-visual{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#111a20;
+}
+.planner-exercise-visual-pair>.planner-exercise-visual img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  padding:4px;
+}
+.planner-exercise-animation{
+  display:block;
+  background:#10191e;
+  position:relative;
+}
+.planner-motion-svg{
+  display:block;
+  width:100%;
+  height:100%;
+}
+.planner-exercise-main>strong{display:block;line-height:1.4}
+body.theme-light .planner-exercise-animation{background:#edf2f4}
+@media(prefers-reduced-motion:reduce){
+  .planner-exercise-animation svg animate,
+  .planner-exercise-animation svg animateTransform,
+  .planner-exercise-animation svg animateMotion{display:none}
+}
+@media(max-width:720px){
+  .planner-exercise-visual-pair{gap:5px;max-width:100%;margin:6px 0 7px}
+  .planner-exercise-visual-pair>.planner-exercise-visual,
+  .planner-exercise-visual-pair>.planner-exercise-animation{aspect-ratio:190 / 126}
+  .planner-exercise-visual-pair>.planner-exercise-visual img{padding:2px}
+}
