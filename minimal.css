@@ -2150,3 +2150,163 @@ h1,h2,h3,h4{font-family:var(--font-display);letter-spacing:-.035em}
   #view-root .food-category-grid>.food-card{padding:8px;gap:6px}
   #view-root .food-category-heading{min-height:42px}
 }
+
+
+/* FITCHECK 7-PART UPGRADE · premium interactions, live training and fast browsing */
+:root{
+  --fc-card-radius:16px;
+  --fc-control-radius:11px;
+  --fc-control-height:42px;
+  --fc-ring:0 0 0 3px color-mix(in srgb,var(--lime) 22%,transparent);
+}
+html{scroll-padding-top:78px}
+body{font-size:14px;line-height:1.52}
+.page-heading h1{font-weight:760;letter-spacing:-1.05px}
+.panel,.stat-card,.cloud-sync-panel,.habit-card,.planner-day-card,.food-card{
+  border-radius:var(--fc-card-radius);
+  border-color:var(--line);
+}
+.panel{padding:17px}
+.panel-head h2{font-size:16px;line-height:1.3}
+.panel-sub{font-size:12px;line-height:1.5}
+.btn{min-height:var(--fc-control-height);border-radius:11px;font-size:12px;font-weight:700}
+.btn-small{min-height:34px;border-radius:9px}
+input,select,textarea{accent-color:var(--lime)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--lime);outline-offset:2px;
+}
+.connection-state{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  min-height:29px;padding:5px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel-2);
+  color:var(--muted);font-size:10px;font-weight:700;
+}
+.connection-state:before{content:"";width:6px;height:6px;border-radius:50%;background:#45b77a}
+.connection-state[data-state="offline"]{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 35%,var(--line))}
+.connection-state[data-state="offline"]:before{background:var(--orange)}
+body.is-offline .cloud-top-btn{opacity:.7}
+.food-card-actions{display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.food-favorite{width:32px;height:32px;min-width:32px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-size:17px}
+.food-favorite.is-favourite{color:#d7a845;border-color:color-mix(in srgb,#d7a845 35%,var(--line));background:color-mix(in srgb,#d7a845 10%,var(--panel))}
+.food-quick-section{margin:12px 0 4px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
+.food-quick-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.food-quick-heading strong{font-size:12px;font-weight:750}
+.food-quick-heading>span{min-width:23px;padding:3px 7px;text-align:center;border-radius:999px;background:var(--panel-3);color:var(--muted);font-size:10px}
+.food-quick-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.food-quick-card{display:grid;grid-template-columns:29px minmax(0,1fr) 30px auto;align-items:center;gap:7px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.food-quick-emoji{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--panel-3);font-size:16px}
+.food-quick-copy{display:grid;gap:2px;min-width:0}
+.food-quick-copy strong{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.food-quick-copy small{font-size:10px;color:var(--muted)}
+.food-quick-card .food-favorite{width:28px;height:28px;min-width:28px}
+.food-quick-card .btn{min-height:30px;padding:5px 7px;font-size:10px}
+.live-workout-panel{border-color:color-mix(in srgb,var(--lime) 38%,var(--line));background:linear-gradient(155deg,color-mix(in srgb,var(--lime) 5%,var(--panel)),var(--panel) 65%)}
+.live-workout-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.live-workout-top>div:first-child{min-width:0}
+.live-workout-top h2{font-size:19px;line-height:1.2;margin:4px 0}
+.live-workout-top p{margin:0;color:var(--muted);font-size:11px}
+.live-workout-clock{font-variant-numeric:tabular-nums;font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--lime)}
+.live-progress-line{display:grid;gap:7px;padding:12px 0}
+.live-progress-line>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.live-progress-line strong{color:var(--text);font-size:12px}
+.live-progress-line .progress-track{height:7px;border-radius:99px;overflow:hidden}
+.live-exercise-list{display:grid;gap:9px}
+.live-exercise-card{min-width:0;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.live-exercise-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.live-exercise-head strong{font-size:13px;line-height:1.3}
+.live-set-list{display:grid;gap:7px}
+.live-set-row{display:grid;grid-template-columns:25px minmax(0,.8fr) minmax(0,1fr) auto;align-items:end;gap:7px;padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.live-set-row.is-done{border-color:color-mix(in srgb,var(--lime) 40%,var(--line));background:color-mix(in srgb,var(--lime) 7%,var(--panel))}
+.live-set-number{align-self:center;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--panel-3);color:var(--muted);font-size:10px;font-weight:800}
+.live-set-row label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:10px;font-weight:650}
+.live-set-row input{width:100%;min-width:0;height:34px;min-height:34px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font:650 12px var(--font-ui)}
+.live-set-row .btn{min-height:34px;padding:6px 9px;white-space:nowrap}
+.live-add-set{display:inline-flex;margin:7px 0 0;font-size:11px}
+.live-workout-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.live-workout-actions .btn-primary{min-width:132px}
+.live-mini-bar{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin:0 0 12px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--lime) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--lime) 7%,var(--panel));color:var(--text);text-align:left}
+.live-mini-bar>span:nth-child(2){display:grid;gap:2px;min-width:0;flex:1}
+.live-mini-bar strong{font-size:12px}
+.live-mini-bar small{font-size:10px;color:var(--muted)}
+.live-mini-bar>b{font-size:11px;color:var(--lime)}
+.live-mini-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px color-mix(in srgb,var(--lime) 15%,transparent)}
+.planner-smart-review{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.planner-smart-review>div{display:grid;gap:4px;min-width:0}
+.planner-smart-review>div>strong{font-size:13px}
+.planner-smart-review>div>small{font-size:11px;line-height:1.45;color:var(--muted)}
+.planner-smart-note{margin:8px 0 0;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--orange) 8%,var(--panel));color:var(--soft);font-size:11px;line-height:1.5}
+.analytics-focus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+.analytics-focus-grid>section{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.analytics-focus-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.analytics-focus-heading strong{font-size:12px}
+.analytics-focus-heading span{font-size:10px;color:var(--muted)}
+.muscle-volume-list{display:grid;gap:10px}
+.muscle-volume-row{display:grid;gap:5px}
+.muscle-volume-row>div:first-child{display:flex;justify-content:space-between;gap:8px}
+.muscle-volume-row strong,.muscle-volume-row span{font-size:11px}
+.muscle-volume-row span{color:var(--muted);font-variant-numeric:tabular-nums}
+.muscle-volume-row .progress-track{height:5px;border-radius:99px;overflow:hidden}
+.strength-pr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.strength-pr-row:last-child{border-bottom:0}
+.strength-pr-row strong{font-size:11px;min-width:0;overflow-wrap:anywhere}
+.strength-pr-row span{font-size:11px;font-weight:750;color:var(--lime);white-space:nowrap}
+.strength-pr-row small{grid-column:1/-1;color:var(--muted);font-size:10px}
+.ai-snapshot-panel{padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:0 0 12px}
+.ai-snapshot-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ai-snapshot-heading>div{display:grid;gap:3px}
+.ai-snapshot-heading>div strong{font-size:14px}
+.ai-snapshot-heading>small{color:var(--muted);font-size:10px}
+.ai-snapshot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ai-snapshot-stat{display:grid;gap:4px;min-width:0;padding:9px;border-radius:10px;background:var(--panel-2)}
+.ai-snapshot-stat span{font-size:10px;color:var(--muted)}
+.ai-snapshot-stat strong{font-size:15px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+.ai-snapshot-foot{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:9px}
+.ai-snapshot-foot>span{font-size:10px;color:var(--muted);line-height:1.4}
+.ai-snapshot-live,.ai-snapshot-next{padding:4px 7px;border-radius:7px;background:var(--panel-2);color:var(--lime)!important}
+.ai-coach-layout{align-items:start}
+.ai-chat-panel{min-width:0}
+.ai-side-panel{position:sticky;top:78px}
+.ai-suggestion{min-height:36px;border-radius:999px;padding:7px 11px}
+.ai-message-bubble{line-height:1.58}
+.ai-chat-form textarea{min-height:44px;font-size:14px}
+.ai-chat-form .btn{min-height:42px}
+:where(.panel,.stat-card,.food-card,.habit-card,.planner-day-card,.live-exercise-card){
+  scroll-margin-top:82px;
+}
+@media(max-width:900px){
+  .analytics-focus-grid{grid-template-columns:minmax(0,1fr)}
+  .ai-side-panel{position:static}
+}
+@media(max-width:720px){
+  .connection-state{min-height:26px;padding:4px 7px;font-size:9px}
+  .topbar-right{gap:4px}
+  .food-quick-list{grid-template-columns:minmax(0,1fr)}
+  .food-quick-card{grid-template-columns:27px minmax(0,1fr) 28px auto;padding:7px}
+  .food-quick-copy strong{font-size:11px}
+  .live-workout-top h2{font-size:17px}
+  .live-workout-clock{font-size:20px}
+  .live-set-row{grid-template-columns:22px minmax(0,.8fr) minmax(0,1fr);gap:6px}
+  .live-set-row .btn{grid-column:2/4;width:100%}
+  .live-set-number{width:22px;height:22px}
+  .live-workout-actions{justify-content:stretch}
+  .live-workout-actions .btn{flex:1}
+  .planner-smart-review{align-items:flex-start;flex-direction:column}
+  .planner-smart-review .btn{width:100%}
+  .ai-snapshot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ai-snapshot-heading>small{font-size:9px}
+}
+@media(max-width:390px){
+  .connection-state{display:none}
+  .food-quick-card{grid-template-columns:25px minmax(0,1fr) 27px auto;gap:5px}
+  .food-quick-card .btn{padding:5px 6px;font-size:9px}
+  .live-set-row input{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){
+  .ai-snapshot-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ai-coach-layout{grid-template-columns:minmax(0,1.5fr) minmax(220px,.7fr)}
+  .analytics-focus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .live-exercise-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  .food-favorite,.live-mini-dot,.live-workout-clock{animation:none!important;transition:none!important}
+}
