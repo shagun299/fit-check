@@ -8,6 +8,7 @@
     targets: { calories: 2000, protein: 120, carbs: 220, fat: 65, water: 2500 },
     meals: [], workouts: [], weighIns: [], waterByDate: {}, reminders: [],
     routines: [], savedMeals: [], customFoods: [], plannedMeals: [], measurements: [], progressPhotos: [],
+    workoutPlanner: {config:{experience:"beginner",goal:"Body recomposition",sessionMinutes:60,splitStyle:"custom",trainingDays:["Monday","Tuesday","Friday","Saturday"],dayMuscles:{Monday:"Back",Tuesday:"Chest",Friday:"Legs",Saturday:"Shoulders"},equipment:["machine","dumbbell","barbell","cable","smith","bench","bodyweight"]},activePlan:null},
     habitChecks: {}, theme: "dark"
   };
 
@@ -74,6 +75,10 @@
   let restInterval = null;
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function normaliseWorkoutPlanner(value) {
+    const defaults=clone(STARTER.workoutPlanner),incoming=value&&typeof value==="object"?value:{};
+    return {...defaults,...incoming,config:{...defaults.config,...(incoming.config||{})},activePlan:incoming.activePlan&&Array.isArray(incoming.activePlan.weeks)?incoming.activePlan:null};
+  }
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -89,6 +94,7 @@
         waterByDate: parsed.waterByDate || {},
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
         routines: Array.isArray(parsed.routines) ? parsed.routines : [],
+        workoutPlanner: normaliseWorkoutPlanner(parsed.workoutPlanner),
         savedMeals: Array.isArray(parsed.savedMeals) ? parsed.savedMeals : [],
         customFoods: Array.isArray(parsed.customFoods) ? parsed.customFoods : [],
         plannedMeals: Array.isArray(parsed.plannedMeals) ? parsed.plannedMeals : [],
@@ -324,9 +330,9 @@
   function workoutForm(workout=null) {
     const exercises=workout?(workout.exercises||[]):[];
     const rows=exercises.length?exercises.map(exerciseRow).join(""):exerciseRow();
-    const focuses=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Core","Full body","Cardio","Other"];
+    const focuses=["Chest","Back","Shoulders","Biceps","Triceps","Legs","Core","Push","Pull","Upper","Lower","Arms","Full body","Cardio","Other"];
     const exerciseSuggestions=[...new Set(Object.values(EXERCISE_LIBRARY).flat().concat(state.workouts.flatMap(session=>(session.exercises||[]).map(item=>item.name))).filter(Boolean))].slice(0,100);
-    return "<form id='workout-form' data-editing='"+safe(workout?workout.id:"")+"'><div class='form-grid'><div class='form-field'><label for='workout-name'>Session name</label><input id='workout-name' name='name' required maxlength='60' placeholder='e.g. Chest day' value='"+safe(workout?workout.name:"")+"'></div>"+
+    return "<form id='workout-form' data-editing='"+safe(workout?workout.id:"")+"' data-plan-week='"+safe(workout&&workout.plannerWeekIndex!==undefined?workout.plannerWeekIndex:"")+"' data-plan-day='"+safe(workout&&workout.plannerDayId?workout.plannerDayId:"")+"'><div class='form-grid'><div class='form-field'><label for='workout-name'>Session name</label><input id='workout-name' name='name' required maxlength='60' placeholder='e.g. Chest day' value='"+safe(workout?workout.name:"")+"'></div>"+
       "<div class='form-field'><label for='workout-muscle'>Focus</label><select id='workout-muscle' name='muscle'>"+focuses.map(n=>"<option "+(workout&&workout.muscle===n?"selected":"")+">"+n+"</option>").join("")+"</select></div>"+
       "<div class='form-field'><label for='workout-duration'>Duration (minutes)</label><input id='workout-duration' name='duration' type='number' min='0' max='600' value='"+safe(workout?workout.duration:60)+"'></div>"+
       "<div class='form-field'><label for='workout-date'>Date</label><input id='workout-date' name='date' type='date' value='"+safe(workout?workout.date:dateKey())+"' required></div></div>"+
@@ -437,6 +443,157 @@
     updateRestTimer();
   }
 
+
+  const PLANNER_DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const PLANNER_EQUIPMENT=[["machine","Gym machines"],["dumbbell","Dumbbells"],["barbell","Barbells"],["cable","Cable station"],["smith","Smith machine"],["bench","Bench"],["bodyweight","Bodyweight"]];
+  const PLANNER_CATALOG={
+    Chest:[["Barbell bench press","barbell","horizontal-press"],["Dumbbell flat press","dumbbell","horizontal-press"],["Machine chest press","machine","horizontal-press"],["Smith machine bench press","smith","horizontal-press"],["Incline dumbbell press","dumbbell","incline-press"],["Incline machine press","machine","incline-press"],["Pec deck fly","machine","fly"],["Cable chest fly","cable","fly"],["Push-ups","bodyweight","horizontal-press"],["Decline dumbbell press","dumbbell","decline-press"],["Low-to-high cable fly","cable","fly"],["Dumbbell floor press","dumbbell","horizontal-press"]],
+    Back:[["Lat pulldown","machine","vertical-pull"],["Seated cable row","cable","horizontal-pull"],["Chest-supported dumbbell row","dumbbell","horizontal-pull"],["Barbell bent-over row","barbell","horizontal-pull"],["Assisted pull-up","machine","vertical-pull"],["One-arm dumbbell row","dumbbell","horizontal-pull"],["Straight-arm cable pulldown","cable","vertical-pull"],["T-bar row","machine","horizontal-pull"],["Back extension","bench","hinge"],["Inverted row","bodyweight","horizontal-pull"],["Close-grip lat pulldown","machine","vertical-pull"],["Dumbbell pullover","dumbbell","vertical-pull"]],
+    Shoulders:[["Seated dumbbell shoulder press","dumbbell","vertical-press"],["Machine shoulder press","machine","vertical-press"],["Arnold press","dumbbell","vertical-press"],["Dumbbell lateral raise","dumbbell","lateral-raise"],["Cable lateral raise","cable","lateral-raise"],["Machine lateral raise","machine","lateral-raise"],["Reverse pec deck","machine","rear-delt"],["Rear-delt cable fly","cable","rear-delt"],["Face pull","cable","rear-delt"],["Dumbbell front raise","dumbbell","front-delt"],["Lean-away cable lateral raise","cable","lateral-raise"],["Seated lateral raise","dumbbell","lateral-raise"]],
+    Biceps:[["EZ-bar curl","barbell","curl"],["Alternating dumbbell curl","dumbbell","curl"],["Hammer curl","dumbbell","neutral-curl"],["Cable curl","cable","curl"],["Preacher curl machine","machine","curl"],["Incline dumbbell curl","dumbbell","curl"],["Concentration curl","dumbbell","curl"],["Reverse EZ-bar curl","barbell","reverse-curl"],["Bayesian cable curl","cable","curl"],["Cross-body hammer curl","dumbbell","neutral-curl"]],
+    Triceps:[["Rope triceps pushdown","cable","pushdown"],["Overhead cable extension","cable","overhead-extension"],["Skull crusher","barbell","extension"],["Close-grip bench press","barbell","compound-press"],["Assisted dip","machine","dip"],["Dumbbell overhead extension","dumbbell","overhead-extension"],["Dumbbell kickback","dumbbell","kickback"],["Diamond push-up","bodyweight","compound-press"],["Straight-bar pushdown","cable","pushdown"],["Lying dumbbell extension","dumbbell","extension"]],
+    Legs:[["Leg press","machine","squat"],["Barbell back squat","barbell","squat"],["Goblet squat","dumbbell","squat"],["Smith machine squat","smith","squat"],["Leg extension","machine","knee-extension"],["Seated leg curl","machine","knee-flexion"],["Dumbbell Romanian deadlift","dumbbell","hinge"],["Barbell Romanian deadlift","barbell","hinge"],["Dumbbell split squat","dumbbell","single-leg"],["Reverse lunge","bodyweight","single-leg"],["Barbell hip thrust","barbell","hip-extension"],["Standing calf raise","machine","calf"]],
+    Core:[["Plank","bodyweight","anti-extension"],["Dead bug","bodyweight","anti-extension"],["Cable crunch","cable","flexion"],["Reverse crunch","bodyweight","flexion"],["Hanging knee raise","machine","hip-flexion"],["Ab wheel rollout","bodyweight","anti-extension"],["Pallof press","cable","anti-rotation"],["Side plank","bodyweight","anti-rotation"],["Machine abdominal crunch","machine","flexion"],["Weighted sit-up","dumbbell","flexion"]]
+  };
+  let plannerWeekIndex=0;
+  function plannerWeekStart(date=new Date()) {const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
+  function plannerAddDays(key,count) {const d=dateFromKey(key);d.setDate(d.getDate()+count);return dateKey(d);}
+  function plannerConfigFromForm(form) {
+    const values=formValues(form),trainingDays=$$("input[name=trainingDays]:checked",form).map(x=>x.value),equipment=$$("input[name=plannerEquipment]:checked",form).map(x=>x.value),dayMuscles={};
+    PLANNER_DAYS.forEach(day=>{dayMuscles[day]=values["muscle-"+day]||"Rest";});
+    return {experience:values.experience||"beginner",goal:values.goal||state.profile.goal||"Body recomposition",sessionMinutes:clamp(num(values.sessionMinutes)||60,25,150),splitStyle:values.splitStyle==="automatic"?"automatic":"custom",trainingDays,dayMuscles,equipment};
+  }
+  function plannerPreferencesMarkup(config) {
+    const c=config||state.workoutPlanner.config,selectedDays=Array.isArray(c.trainingDays)?c.trainingDays:[],selectedGear=Array.isArray(c.equipment)?c.equipment:[];
+    const goals=["Body recomposition","Build muscle","Improve strength","General fitness","Improve endurance","Maintain routine"],muscles=["Rest","Back","Chest","Legs","Shoulders","Biceps","Triceps","Core","Arms","Full body"];
+    return "<details class='planner-settings' open><summary><span><b>Plan preferences & gym equipment</b><small>Tell FitCheck which days and equipment you can use.</small></span><span class='planner-settings-caret'>⌄</span></summary><form id='workout-plan-config'>"+
+      "<div class='planner-config-grid'><label class='form-field'><span>Experience</span><select name='experience'><option value='beginner' "+(c.experience==="beginner"?"selected":"")+">Beginner</option><option value='intermediate' "+(c.experience==="intermediate"?"selected":"")+">Intermediate</option><option value='advanced' "+(c.experience==="advanced"?"selected":"")+">Advanced</option></select></label>"+
+      "<label class='form-field'><span>Main goal</span><select name='goal'>"+goals.map(g=>"<option value='"+safe(g)+"' "+(c.goal===g?"selected":"")+">"+safe(g)+"</option>").join("")+"</select></label>"+
+      "<label class='form-field'><span>Session duration</span><select name='sessionMinutes'>"+[30,45,60,75,90,120].map(m=>"<option value='"+m+"' "+(num(c.sessionMinutes)===m?"selected":"")+">"+m+" minutes</option>").join("")+"</select></label>"+
+      "<label class='form-field'><span>Split selection</span><select name='splitStyle'><option value='custom' "+(c.splitStyle!=="automatic"?"selected":"")+">Use my custom muscle days</option><option value='automatic' "+(c.splitStyle==="automatic"?"selected":"")+">Choose split automatically</option></select></label></div>"+
+      "<div class='planner-config-section'><div class='planner-config-title'><strong>Training days</strong><small>Select your available days. Unchecked days stay as rest days.</small></div><div class='planner-day-checks'>"+PLANNER_DAYS.map(d=>"<label class='planner-day-check'><input type='checkbox' name='trainingDays' value='"+d+"' "+(selectedDays.includes(d)?"checked":"")+"><span>"+d.slice(0,3)+"</span></label>").join("")+"</div></div>"+
+      "<div class='planner-config-section'><div class='planner-config-title'><strong>Custom weekly muscle split</strong><small>Used when “custom muscle days” is selected.</small></div><div class='planner-muscle-map'>"+PLANNER_DAYS.map(d=>"<label><span>"+d+"</span><select name='muscle-"+d+"'>"+muscles.map(m=>"<option value='"+m+"' "+((c.dayMuscles||{})[d]===m?"selected":"")+">"+m+"</option>").join("")+"</select></label>").join("")+"</div></div>"+
+      "<div class='planner-config-section'><div class='planner-config-title'><strong>Equipment available at my gym</strong><small>Exercises that need unselected equipment will not be generated.</small></div><div class='planner-equipment-grid'>"+PLANNER_EQUIPMENT.map(e=>"<label><input type='checkbox' name='plannerEquipment' value='"+e[0]+"' "+(selectedGear.includes(e[0])?"checked":"")+"><span>"+e[1]+"</span></label>").join("")+"</div></div>"+
+      "<div class='planner-preference-actions'><span class='small-note'>Your logged workouts stay untouched when preferences change.</span><button type='button' class='btn btn-secondary btn-small' data-action='save-workout-planner-settings'>Save preferences</button></div></form></details>";
+  }
+  function plannerScheduledDays(config) {
+    const days=(config.trainingDays||[]).filter(d=>PLANNER_DAYS.includes(d)).sort((a,b)=>PLANNER_DAYS.indexOf(a)-PLANNER_DAYS.indexOf(b));
+    if(!days.length)return [];
+    if(config.splitStyle!=="automatic")return days.map(d=>({day:d,focus:(config.dayMuscles||{})[d]||"Rest"})).filter(x=>x.focus!=="Rest");
+    const n=days.length,pattern=n<=3?Array.from({length:n},()=>"Full body"):n===4?["Upper","Lower","Upper","Lower"]:n===5?["Push","Pull","Legs","Upper","Lower"]:["Push","Pull","Legs","Push","Pull","Legs"];
+    return days.map((d,i)=>({day:d,focus:pattern[i%pattern.length]}));
+  }
+  function plannerMuscleDistribution(focus) {
+    const map={Chest:[["Chest",4]],Back:[["Back",4]],Legs:[["Legs",5]],Shoulders:[["Shoulders",4]],Biceps:[["Biceps",4]],Triceps:[["Triceps",4]],Core:[["Core",4]],Arms:[["Biceps",2],["Triceps",2]],Push:[["Chest",2],["Shoulders",1],["Triceps",1]],Pull:[["Back",2],["Biceps",2]],Upper:[["Chest",1],["Back",1],["Shoulders",1],["Biceps",1],["Triceps",1]],Lower:[["Legs",3],["Core",1]],"Full body":[["Chest",1],["Back",1],["Legs",1],["Shoulders",1]]};
+    return map[focus]||[[focus,4]];
+  }
+  function plannerCatalogFor(muscle,equipment) {return (PLANNER_CATALOG[muscle]||[]).map(x=>({name:x[0],equipment:x[1],pattern:x[2],muscle:muscle})).filter(x=>(equipment||[]).includes(x.equipment)||x.equipment==="bodyweight");}
+  function configSetCount(experience) {return experience==="advanced"?4:3;}
+  function plannerChooseExercises(focus,weekIndex,dayIndex,equipment,deload) {
+    const selected=[];
+    plannerMuscleDistribution(focus).forEach((part,pi)=>{
+      const muscle=part[0],count=part[1];let options=plannerCatalogFor(muscle,equipment);if(!options.length)options=plannerCatalogFor(muscle,["bodyweight"]);if(!options.length)return;
+      const start=(weekIndex*3+dayIndex*2+pi*5)%options.length;
+      for(let i=0;i<Math.min(count,options.length);i++){const pick=options[(start+i*2+options.length)%options.length];if(selected.some(x=>x.name===pick.name))continue;
+        selected.push({...pick,id:makeId(),sets:deload?2:configSetCount(state.workoutPlanner.config.experience),repRange:["Chest","Back","Legs","Shoulders"].includes(muscle)?"8–12":"10–15",isManualReplacement:false});}
+    });return selected;
+  }
+  function plannerWeekPhase(index) {
+    if(index===3)return {title:"Recovery & technique week",note:"A lighter week with fewer working sets. Keep reps controlled and finish sets with comfortable reserve."};
+    if(index===7)return {title:"Review & next-cycle week",note:"Review strength, consistency and exercise comfort. Keep effort controlled before building the next cycle."};
+    if(index<3)return {title:"Foundation block",note:"Learn the movements, establish working loads and build consistent technique."};
+    return {title:"Progressive build block",note:"Use the planned variations and progress reps or load only when technique stays consistent."};
+  }
+  function generateWorkoutPlanFromConfig(config) {
+    const scheduled=plannerScheduledDays(config);if(!scheduled.length)throw new Error("Choose at least one training day and assign a muscle group.");
+    const start=plannerWeekStart(),weeks=Array.from({length:8},(_,wi)=>{
+      const phase=plannerWeekPhase(wi),deload=wi===3||wi===7;
+      const days=scheduled.map((schedule,di)=>({id:makeId(),day:schedule.day,date:plannerAddDays(start,wi*7+PLANNER_DAYS.indexOf(schedule.day)),focus:schedule.focus,title:schedule.focus+" day",status:"planned",completedWorkoutId:"",exercises:plannerChooseExercises(schedule.focus,wi,di,config.equipment,deload)}));
+      return {number:wi+1,startDate:plannerAddDays(start,wi*7),phase:phase.title,note:phase.note,days};
+    });return {id:makeId(),createdAt:new Date().toISOString(),startDate:start,config:clone(config),weeks};
+  }
+  function plannerEquipmentLabel(key) {const item=PLANNER_EQUIPMENT.find(x=>x[0]===key);return item?item[1]:key;}
+  function plannerWeekCompletion(week) {const days=week.days||[],completed=days.filter(x=>x.status==="completed").length;return {completed,total:days.length,pct:days.length?Math.round(completed/days.length*100):0};}
+  function renderPlannerWeek(week,index) {
+    if(!week)return "";const completion=plannerWeekCompletion(week),phase=plannerWeekPhase(index);
+    const cards=week.days.map(day=>{
+      const exercises=day.exercises.map(exercise=>{
+        const previous=previousExercise(exercise.name,day.date);
+        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><strong>"+safe(exercise.name)+"</strong><span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
+      }).join("");
+      const status=day.status==="completed"?"Completed":day.status==="skipped"?"Skipped":"Planned";
+      return "<article class='planner-day-card'><div class='planner-day-head'><div><span class='planner-day-date'>"+safe(day.day)+" · "+prettyDate(day.date,{day:"numeric",month:"short"})+"</span><h3>"+safe(day.title)+"</h3><small>"+day.exercises.length+" exercises · "+safe(state.workoutPlanner.config.sessionMinutes)+" min target</small></div><span class='planner-status "+safe(day.status)+"'>"+status+"</span></div><div class='planner-exercise-list'>"+(exercises||"<p class='small-note'>No exercises match the current equipment profile. Update gym equipment preferences.</p>")+"</div><div class='planner-day-actions'><button class='btn btn-primary btn-small' data-action='start-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>"+(day.status==="completed"?"Train again":"Start this workout")+"</button>"+(day.status!=="completed"?"<button class='btn btn-ghost btn-small' data-action='skip-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>Mark skipped</button>":"")+"</div></article>";
+    }).join("");
+    return "<div class='planner-week-summary'><div><span class='eyebrow'>WEEK "+week.number+" · "+safe(phase.title.toUpperCase())+"</span><h3>"+prettyDate(week.startDate,{day:"numeric",month:"short"})+" – "+prettyDate(plannerAddDays(week.startDate,6),{day:"numeric",month:"short",year:"numeric"})+"</h3><p>"+safe(phase.note)+"</p></div><div class='planner-week-progress'><strong>"+completion.completed+"/"+completion.total+"</strong><small>sessions done</small><div><i style='width:"+completion.pct+"%'></i></div></div></div><div class='planner-day-grid'>"+cards+"</div>";
+  }
+  function renderAdaptiveWorkoutPlanner() {
+    const planner=state.workoutPlanner||normaliseWorkoutPlanner(null),config=planner.config||STARTER.workoutPlanner.config,plan=planner.activePlan;
+    let content="<div class='planner-empty'><div class='planner-empty-icon'>✳</div><h3>Your next 8 weeks, planned</h3><p>Choose your training days, split and available gym equipment. FitCheck builds a week-by-week plan with muscle-focused exercise rotation and equipment-aware alternatives.</p><button class='btn btn-primary btn-small' data-action='generate-workout-plan'>Generate my 8-week plan</button></div>";
+    if(plan&&Array.isArray(plan.weeks)&&plan.weeks.length){plannerWeekIndex=clamp(plannerWeekIndex,0,plan.weeks.length-1);const week=plan.weeks[plannerWeekIndex];
+      const tabs=plan.weeks.map((item,i)=>"<button class='planner-week-tab "+(i===plannerWeekIndex?"active":"")+"' data-action='select-planner-week' data-week-index='"+i+"'><span>W"+item.number+"</span><small>"+(item.days.some(x=>x.status==="completed")?item.days.filter(x=>x.status==="completed").length+"/"+item.days.length:"Plan")+"</small></button>").join("");
+      content="<div class='planner-week-nav'><button class='icon-button' data-action='planner-week-prev' "+(plannerWeekIndex===0?"disabled":"")+" aria-label='Previous week'>‹</button><div class='planner-week-tabs'>"+tabs+"</div><button class='icon-button' data-action='planner-week-next' "+(plannerWeekIndex===plan.weeks.length-1?"disabled":"")+" aria-label='Next week'>›</button></div>"+renderPlannerWeek(week,plannerWeekIndex);
+    }
+    return "<section class='panel adaptive-workout-planner'><div class='planner-main-head'><div><span class='eyebrow'>FITCHECK · ADAPTIVE WORKOUT PLANNER</span><h2>Plan your next training cycle</h2><p>Eight weeks of muscle-focused exercise rotation, your gym equipment and workout-history cues.</p></div><div class='planner-head-actions'><span class='tag'>8-WEEK CYCLE</span><button class='btn btn-secondary btn-small' data-action='generate-workout-plan'>"+(plan?"Regenerate plan":"Build my plan")+" ✦</button></div></div>"+plannerPreferencesMarkup(config)+(plan?"<div class='planner-active-plan'><div class='planner-plan-meta'><span><b>Current plan</b> · Starts "+prettyDate(plan.startDate,{day:"numeric",month:"short",year:"numeric"})+"</span><span>"+plan.weeks.length+" weeks · "+safe(config.splitStyle==="automatic"?"Automatic split":"Custom split")+"</span></div>"+content+"</div>":content)+"<p class='planner-footnote'>The planner uses saved preferences and workout-history cues. Exercise variation is for training variety, not a requirement to change every movement; repeat a movement when you need a consistent strength comparison.</p></section>";
+  }
+  function saveWorkoutPlannerPreferences() {
+    const form=$("#workout-plan-config");if(!form)return false;const config=plannerConfigFromForm(form);
+    if(!config.trainingDays.length){toast("Choose at least one training day.");return false;}
+    if(!config.equipment.length){toast("Select at least one equipment option.");return false;}
+    state.workoutPlanner=normaliseWorkoutPlanner(state.workoutPlanner);state.workoutPlanner.config=config;saveState();render();toast("Workout planner preferences saved.");return true;
+  }
+  function generateWorkoutPlan() {
+    const form=$("#workout-plan-config");if(!form){toast("Open planner preferences first.");return;}
+    const config=plannerConfigFromForm(form);
+    if(!config.trainingDays.length){toast("Choose at least one training day.");return;}
+    if(!config.equipment.length){toast("Select at least one equipment option.");return;}
+    if(state.workoutPlanner.activePlan&&!confirm("Create a new 8-week plan? Completed workout history stays safe, but the current plan and manual substitutions will be replaced."))return;
+    state.workoutPlanner.config=config;state.workoutPlanner.activePlan=generateWorkoutPlanFromConfig(config);plannerWeekIndex=0;saveState();render();toast("Your 8-week workout plan is ready.");
+  }
+  function openPlannerExerciseReplacement(weekIndex,dayId,exerciseId) {
+    const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId),current=day&&day.exercises.find(x=>x.id===exerciseId);if(!current)return;
+    const gear=state.workoutPlanner.config.equipment||[];let options=plannerCatalogFor(current.muscle,gear).filter(x=>x.name!==current.name);
+    const matching=options.filter(x=>x.pattern===current.pattern);if(matching.length)options=matching;
+    const list=options.map(x=>"<div class='planner-replacement-option'><div><strong>"+safe(x.name)+"</strong><small>"+safe(plannerEquipmentLabel(x.equipment))+" · "+safe(current.muscle)+"</small></div><button class='btn btn-primary btn-small' data-action='choose-planner-replacement' data-week-index='"+weekIndex+"' data-day-id='"+safe(dayId)+"' data-exercise-id='"+safe(exerciseId)+"' data-name='"+safe(x.name)+"'>Choose</button></div>").join("");
+    const unavailable="<div class='planner-unavailable-row'><span>Don't have "+safe(plannerEquipmentLabel(current.equipment))+" at this gym?</span><button type='button' class='btn btn-ghost btn-small' data-action='mark-planner-equipment-unavailable' data-equipment='"+safe(current.equipment)+"'>Mark unavailable</button></div>";
+    openModal("Replace "+current.name,"<div class='planner-replacement-modal'><p>Choose another "+safe(current.muscle)+" movement. FitCheck keeps the target muscle and prefers the same movement pattern.</p>"+(list||"<p class='small-note'>No alternative matches your current equipment profile. Update gym equipment in preferences.</p>")+unavailable+"</div>","EXERCISE SUBSTITUTION");
+  }
+  function choosePlannerReplacement(button) {
+    const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[num(button.dataset.weekIndex)],day=week&&week.days.find(x=>x.id===button.dataset.dayId),current=day&&day.exercises.find(x=>x.id===button.dataset.exerciseId);if(!current)return;
+    const replacement=(PLANNER_CATALOG[current.muscle]||[]).find(x=>x[0]===button.dataset.name);if(!replacement)return;
+    const old=current.name;current.name=replacement[0];current.equipment=replacement[1];current.pattern=replacement[2];current.isManualReplacement=true;current.replacedFrom=old;
+    saveState();closeModal();render();toast(old+" replaced with "+current.name+".");
+  }
+  function markPlannerEquipmentUnavailable(equipment) {
+    const config=state.workoutPlanner.config;config.equipment=(config.equipment||[]).filter(x=>x!==equipment);
+    const plan=state.workoutPlanner.activePlan;let replacements=0;
+    if(plan)plan.weeks.forEach(week=>week.days.forEach(day=>day.exercises.forEach(exercise=>{
+      if(exercise.equipment!==equipment)return;
+      let options=plannerCatalogFor(exercise.muscle,config.equipment).filter(x=>x.pattern===exercise.pattern&&x.name!==exercise.name);
+      if(!options.length)options=plannerCatalogFor(exercise.muscle,config.equipment).filter(x=>x.name!==exercise.name);
+      if(!options.length)return;
+      const pick=options[(week.number+day.exercises.indexOf(exercise))%options.length];
+      exercise.replacedFrom=exercise.name;exercise.name=pick.name;exercise.equipment=pick.equipment;exercise.pattern=pick.pattern;exercise.isManualReplacement=true;replacements++;
+    })));
+    saveState();closeModal();render();toast(replacements?plannerEquipmentLabel(equipment)+" removed. "+replacements+" planned exercise(s) updated.":plannerEquipmentLabel(equipment)+" removed from future plans.");
+  }
+  function startPlannedWorkout(weekIndex,dayId) {
+    const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId);if(!day)return;
+    const exercises=day.exercises.map(exercise=>{
+      const previous=previousExercise(exercise.name,day.date),reps=Number(String(exercise.repRange).match(/\d+/)?.[0]||10),load=previous?previous.weight:0;
+      return {name:exercise.name,sets:exercise.sets,reps:String(reps),load:load,setDetails:Array.from({length:exercise.sets},()=>({reps:reps,weight:load}))};
+    });
+    const workout={id:"",name:day.title,muscle:day.focus,date:day.date,duration:state.workoutPlanner.config.sessionMinutes,notes:"Created from FitCheck's 8-week planner · Week "+week.number,exercises:exercises,plannerWeekIndex:weekIndex,plannerDayId:day.id};
+    openModal("Start "+day.title,workoutForm(workout),"ADAPTIVE WORKOUT PLANNER");const form=$("#workout-form");if(form){form.dataset.planWeek=String(weekIndex);form.dataset.planDay=day.id;}
+  }
+  function skipPlannedWorkout(weekIndex,dayId) {
+    const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId);if(!day)return;
+    if(day.status==="completed"){toast("This workout is already completed.");return;}
+    day.status="skipped";saveState();render();toast(day.day+" marked as skipped.");
+  }
+  function markPlannerDayComplete(weekIndex,dayId,workoutId) {
+    const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId);if(day){day.status="completed";day.completedWorkoutId=workoutId;}
+  }
+
   function renderWorkoutModePanel() {
     const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];
     const latestRoutine=state.routines[0];
@@ -448,7 +605,7 @@
     const minutes=state.workouts.reduce((sum,workout)=>sum+num(workout.duration),0);
     const editing=editingRoutineId?state.routines.find(item=>item.id===editingRoutineId):null;
     return "<div class='page-heading'><div><span class='eyebrow'>SHOW UP. PUT IN THE WORK.</span><h1>Workout studio</h1><p>Plan training days, log each working set and keep your strength moving.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-workout'>＋ Quick log</button></div></div>"+
-      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderWorkoutModePanel()+
+      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+
       "<section class='panel progression-panel'><div class='panel-head'><div><span class='eyebrow'>SMART STRENGTH REVIEW</span><h2>Progressive overload tracker</h2><div class='panel-sub'>Compare your two latest logged sessions for each exercise using reps × load.</div></div><span class='tag'>TREND</span></div>"+renderProgressiveOverload()+"</section>"+
       "<section class='panel routine-studio-panel'><div class='panel-head'><div><span class='eyebrow'>PLAN · SAVE · REPEAT</span><h2>Routine studio</h2><div class='panel-sub'>Build a routine once and load it into your workout when you train.</div></div><span class='tag'>PERSONAL PLAN BUILDER</span></div><div class='routine-studio-grid'><div class='routine-builder-column'>"+routineBuilder(editing)+"</div><aside class='routine-saved-column'><div class='saved-routine-heading'><div><h3>Saved routines</h3><p>"+state.routines.length+" training day(s) ready</p></div><span class='saved-count'>"+state.routines.length+"</span></div>"+renderSavedRoutines()+"</aside></div></section>"+
       "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section></div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
@@ -748,10 +905,13 @@
       return {name:$("input[name=exerciseName]",row).value.trim(),sets:details.length,reps:details.map(item=>item.reps).join(" / "),load:details.length?details[details.length-1].weight:0,setDetails:details};
     }).filter(item=>item.name&&item.sets);
     if(!exercises.length){toast("Add at least one exercise with a working set.");return;}
+    const planWeek=form.dataset.planWeek,planDay=form.dataset.planDay;
     const workout={id:editing||makeId(),createdAt:editing?(state.workouts.find(item=>item.id===editing)?.createdAt||new Date().toISOString()):new Date().toISOString(),date:values.date||dateKey(),name:values.name.trim(),muscle:values.muscle,duration:num(values.duration),notes:values.notes.trim(),exercises};
+    if(planDay&&planWeek!==""){workout.plannerWeekIndex=num(planWeek);workout.plannerDayId=planDay;}
     const index=state.workouts.findIndex(item=>item.id===editing);
     if(index>=0)state.workouts[index]=workout;else state.workouts.push(workout);
-    saveState();closeModal();render();toast(index>=0?"Workout updated.":"Workout saved. Nice work.");
+    if(planDay&&planWeek!==""&&state.workoutPlanner.activePlan)markPlannerDayComplete(num(planWeek),planDay,workout.id);
+    saveState();closeModal();render();toast(index>=0?"Workout updated.":planDay?"Workout saved and planner updated. Nice work.":"Workout saved. Nice work.");
   }
   function addWeight(form) {
     const v=formValues(form);state.weighIns.push({id:makeId(),date:v.date,weight:num(v.weight),note:v.note.trim()});state.profile.currentWeight=v.weight;
@@ -808,7 +968,7 @@
       try{
         const parsed=JSON.parse(reader.result),d=parsed.data||parsed;
         if(!d||!Array.isArray(d.meals)||!Array.isArray(d.workouts))throw new Error("Invalid backup");
-        state={...clone(STARTER),...d,profile:{...STARTER.profile,...(d.profile||{})},targets:{...STARTER.targets,...(d.targets||{})},
+        state={...clone(STARTER),...d,workoutPlanner:normaliseWorkoutPlanner(d.workoutPlanner),profile:{...STARTER.profile,...(d.profile||{})},targets:{...STARTER.targets,...(d.targets||{})},
           meals:Array.isArray(d.meals)?d.meals:[],workouts:Array.isArray(d.workouts)?d.workouts:[],weighIns:Array.isArray(d.weighIns)?d.weighIns:[],
           waterByDate:d.waterByDate||{},reminders:Array.isArray(d.reminders)?d.reminders:[],routines:Array.isArray(d.routines)?d.routines:[],
           savedMeals:Array.isArray(d.savedMeals)?d.savedMeals:[],customFoods:Array.isArray(d.customFoods)?d.customFoods:[],
@@ -896,6 +1056,16 @@
     if(action==="add-custom-food")openModal("Add custom food",customFoodForm(),"YOUR FOOD LIBRARY");
     if(action==="add-custom-exercise"){$("#routine-custom-list").insertAdjacentHTML("beforeend",customRoutineRow());}
     if(action==="add-workout")openModal("Log a workout",workoutForm());
+    if(action==="save-workout-planner-settings")saveWorkoutPlannerPreferences();
+    if(action==="generate-workout-plan")generateWorkoutPlan();
+    if(action==="select-planner-week"){plannerWeekIndex=num(button.dataset.weekIndex);render();}
+    if(action==="planner-week-prev"){plannerWeekIndex=Math.max(0,plannerWeekIndex-1);render();}
+    if(action==="planner-week-next"){plannerWeekIndex=Math.min(7,plannerWeekIndex+1);render();}
+    if(action==="replace-planner-exercise")openPlannerExerciseReplacement(num(button.dataset.weekIndex),button.dataset.dayId,button.dataset.exerciseId);
+    if(action==="choose-planner-replacement")choosePlannerReplacement(button);
+    if(action==="mark-planner-equipment-unavailable")markPlannerEquipmentUnavailable(button.dataset.equipment);
+    if(action==="start-planned-workout")startPlannedWorkout(num(button.dataset.weekIndex),button.dataset.dayId);
+    if(action==="skip-planned-workout")skipPlannedWorkout(num(button.dataset.weekIndex),button.dataset.dayId);
     if(action==="start-quick-workout")openModal("Start a workout",workoutForm({id:"",name:"Training session",muscle:"Full body",date:dateKey(),duration:45,notes:"",exercises:[]}),"SMART WORKOUT MODE");
     if(action==="repeat-last-workout"){const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];if(last)openModal("Repeat "+last.name,workoutForm({...last,id:"",date:dateKey(),createdAt:""}),"SMART WORKOUT MODE");else toast("Log a workout first.");}
     if(action==="add-weight")openModal("Add weigh-in",weightForm(),"PROGRESS CHECK-IN");
@@ -920,7 +1090,7 @@
     if(action==="delete-routine"){if(confirm("Delete this saved routine? Completed workout history stays untouched.")){state.routines=state.routines.filter(x=>x.id!==id);if(editingRoutineId===id)editingRoutineId=null;saveState();render();toast("Routine deleted.");}}
     if(action==="start-routine"){const r=state.routines.find(x=>x.id===id);if(r)openModal("Start "+r.name,workoutForm({name:r.name,muscle:r.muscle,date:dateKey(),duration:60,notes:r.notes,exercises:r.exercises}));}
     if(action==="edit-workout"){const w=state.workouts.find(x=>x.id===id);if(w)openModal("Edit workout",workoutForm(w),"UPDATE YOUR SESSION");}
-    if(action==="delete-workout"){state.workouts=state.workouts.filter(x=>x.id!==id);saveState();render();toast("Workout removed.");}
+    if(action==="delete-workout"){state.workouts=state.workouts.filter(x=>x.id!==id);const plan=state.workoutPlanner.activePlan;if(plan)plan.weeks.forEach(week=>week.days.forEach(day=>{if(day.completedWorkoutId===id){day.status="planned";day.completedWorkoutId="";}}));saveState();render();toast("Workout removed.");}
     if(action==="delete-meal"){state.meals=state.meals.filter(x=>x.id!==id);saveState();render();toast("Meal removed.");}
     if(action==="delete-weight"){state.weighIns=state.weighIns.filter(x=>x.id!==id);saveState();render();toast("Weigh-in removed.");}
     if(action==="delete-measurement"){state.measurements=state.measurements.filter(x=>x.id!==id);saveState();render();toast("Measurement removed.");}
