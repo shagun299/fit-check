@@ -1273,3 +1273,272 @@ body:not(.theme-light){--muted:#c0c4cd;--soft:#e2e4e9}
     font-size:13px!important;
   }
 }
+
+
+/* MOBILE REFINEMENT · compact portrait and stable landscape layouts */
+@media (max-width:720px){
+  html,body{width:100%;min-width:320px;overflow-x:hidden}
+  .app-shell{min-height:100vh;min-height:100dvh}
+  .main-area{width:100%;min-width:0;margin-left:0}
+  .sidebar{
+    position:fixed;inset:0 auto 0 0;z-index:42;
+    width:min(84vw,280px);height:100vh;height:100dvh;
+    padding:16px 14px 12px;
+    transform:translate3d(-102%,0,0);
+    transition:transform 180ms cubic-bezier(.2,.75,.25,1);
+    border-radius:0 14px 14px 0;
+    contain:paint;will-change:transform;
+  }
+  .sidebar.open{transform:translate3d(0,0,0)}
+  .sidebar-head{margin:0 0 20px 2px}
+  .brand{margin:0;gap:9px}
+  .brand-symbol{width:34px;height:34px}
+  .brand-copy strong{font-size:19px}
+  .brand-copy small{font-size:8px}
+  .side-label{margin:4px 0 8px;font-size:10px}
+  .main-nav{gap:3px}
+  .nav-link{min-height:40px;padding:8px 10px;font-size:13px}
+  .sidebar-bottom{margin-top:auto}
+  .privacy-card{padding:10px;margin-bottom:10px}
+  .profile-mini{padding-top:10px}
+  .sidebar-scrim:not([hidden]){
+    display:block;position:fixed;inset:0;z-index:41;
+    width:100%;height:100%;border:0;border-radius:0;
+    background:rgba(0,0,0,.42);backdrop-filter:none;
+  }
+  .topbar{
+    height:54px;min-height:54px;padding:0 11px;gap:7px;
+    position:sticky;top:0;z-index:25;
+  }
+  .mobile-menu{display:grid;width:36px;height:36px;min-width:36px}
+  .breadcrumb{min-width:0;gap:6px;font-size:10px}
+  .breadcrumb span{font-size:8px;letter-spacing:.6px}
+  .breadcrumb strong{font-size:11px;white-space:nowrap}
+  .topbar-right{gap:5px;min-width:0}
+  .today-pill{display:none}
+  .cloud-top-btn{max-width:112px;padding:6px 8px;font-size:10px;white-space:nowrap}
+  .theme-toggle,.top-avatar{width:34px;height:34px;min-width:34px}
+  .page-content{
+    width:100%;max-width:none;margin:0;min-width:0;
+    padding:13px 12px calc(77px + env(safe-area-inset-bottom));
+  }
+  #view-root{min-width:0;scroll-margin-top:60px}
+  #view-root>*{min-width:0}
+  #view-root .page-heading{
+    align-items:flex-start;gap:8px;margin:0 0 14px;
+  }
+  #view-root .page-heading h1{font-size:clamp(21px,5.5vw,25px);line-height:1.18;letter-spacing:-.7px}
+  #view-root .page-heading p{font-size:13px;line-height:1.45;margin-top:5px}
+  #view-root .eyebrow{font-size:10px;letter-spacing:.55px}
+  #view-root .heading-actions{width:100%;gap:7px}
+  #view-root .heading-actions .btn{min-height:39px;padding:8px 9px;font-size:12px}
+  #view-root .grid{gap:9px}
+  #view-root .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:9px}
+  #view-root .stat-card{min-height:88px;padding:10px 11px;border-radius:13px}
+  #view-root .stat-symbol{width:23px;height:23px;font-size:12px}
+  #view-root .stat-top{font-size:12px!important;line-height:1.35!important}
+  #view-root .stat-value{font-size:21px;margin:8px 0 3px;line-height:1.1}
+  #view-root .stat-foot{font-size:12px!important;line-height:1.35!important}
+  #view-root .panel{padding:12px;margin-bottom:9px;border-radius:14px}
+  #view-root .panel-head{gap:8px;margin-bottom:10px}
+  #view-root .panel-head h2{font-size:15px;line-height:1.25}
+  #view-root .panel-sub{font-size:12.5px!important;line-height:1.4!important}
+  #view-root p{line-height:1.5}
+  #view-root .btn{min-height:38px;padding:8px 10px;font-size:12px}
+  #view-root .icon-button{width:36px;height:36px;min-width:36px}
+  #view-root .dashboard-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  #view-root .daily-command-panel{padding:12px}
+  #view-root .daily-command-heading{gap:8px}
+  #view-root .daily-command-heading h2{font-size:16px}
+  #view-root .daily-command-score{width:44px;height:44px;font-size:11px}
+  #view-root .daily-command-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #view-root .daily-goal-card{padding:9px;min-width:0}
+  #view-root .daily-goal-card>div:first-child{gap:4px}
+  #view-root .daily-goal-card strong{font-size:15px;line-height:1.2}
+  #view-root .daily-goal-card small{font-size:12px!important}
+  #view-root .daily-command-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #view-root .daily-command-actions .btn{width:100%;min-width:0}
+  #view-root .daily-command-actions .inline-link{grid-column:1/-1}
+  #view-root .macro-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  #view-root .macro-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #view-root .calorie-ring{width:112px;height:112px;margin:auto}
+  #view-root .ring-center strong{font-size:19px}
+  #view-root .ring-center span,#view-root .ring-center small{font-size:11px}
+  #view-root .water-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #view-root .water-actions button{min-height:36px;font-size:11px;padding:7px}
+  #view-root .visual-hero{grid-template-columns:1fr;gap:0;border-radius:15px}
+  #view-root .visual-hero-copy{padding:14px 14px 10px}
+  #view-root .visual-hero-copy h2{font-size:24px;line-height:1.12}
+  #view-root .visual-hero-copy p{font-size:12.5px;line-height:1.45}
+  #view-root .visual-hero-image{height:112px;min-height:112px}
+  #view-root .visual-hero-image img{height:112px;min-height:112px}
+  #view-root .coach-note-card{padding:12px;gap:8px}
+  #view-root .coach-note-copy h2{font-size:15px}
+  #view-root .coach-note-copy p{font-size:12.5px}
+  #view-root .nutrition-visual-banner{grid-template-columns:88px minmax(0,1fr);gap:9px}
+  #view-root .nutrition-visual-banner img{height:108px}
+  #view-root .nutrition-visual-banner>div{padding:8px 8px 8px 0}
+  #view-root .nutrition-visual-banner h2{font-size:14px}
+  #view-root .nutrition-visual-banner p{font-size:12px}
+  #view-root .food-library-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+  #view-root .food-card{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:9px}
+  #view-root .food-card-main strong{font-size:13px}
+  #view-root .food-card-main span,#view-root .food-card-main small,
+  #view-root .food-card-macros small{font-size:12px}
+  #view-root .food-card-macros b{font-size:12px}
+  #view-root .planner-day-grid{grid-template-columns:minmax(0,1fr)}
+  #view-root .planner-day-card{padding:10px}
+  #view-root .planner-week-tabs{gap:3px}
+  #view-root .planner-week-tab{padding:6px 2px;min-width:0}
+  #view-root .planner-week-tab span{font-size:10px}
+  #view-root .planner-week-tab small{font-size:11px!important}
+  #view-root .planner-exercise-visual-pair{max-width:100%;gap:6px}
+  #view-root .planner-exercise-visual-pair>.planner-exercise-visual,
+  #view-root .planner-exercise-visual-pair>.planner-exercise-animation{aspect-ratio:1.35}
+  #view-root .planner-exercise-main strong{font-size:13px!important}
+  #view-root .planner-exercise-main span,#view-root .planner-exercise-main small{font-size:12.5px!important}
+  #view-root .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #view-root .form-field.full{grid-column:1/-1}
+  #view-root .form-field label{font-size:12px}
+  #view-root .form-field input,#view-root .form-field select,
+  #view-root .form-field textarea,#view-root .search-input{
+    min-height:42px;padding:9px 10px;font-size:16px;
+  }
+  #view-root .form-field textarea{min-height:88px}
+  #view-root .table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #view-root .data-table{min-width:500px}
+  #view-root .footer{display:none}
+  .mobile-nav{
+    position:fixed;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    left:0;right:0;bottom:0;z-index:30;width:100%;
+    min-height:calc(56px + env(safe-area-inset-bottom));
+    padding:4px 5px calc(4px + env(safe-area-inset-bottom));
+    gap:2px;border-radius:0;box-sizing:border-box;
+  }
+  .mobile-nav button{
+    min-width:0;min-height:45px;padding:4px 1px;gap:3px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font:650 10px/1.15 var(--font-ui);letter-spacing:0;
+    white-space:nowrap;border-radius:10px;
+  }
+  .mobile-nav button span{font-size:17px;line-height:1}
+  .modal{width:min(100%,560px);max-height:88dvh;padding:14px;border-radius:17px}
+  .modal-head{top:-14px}
+  .modal-actions{gap:7px}
+  .modal-actions .btn{min-width:0;flex:1}
+  .toast-region{left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom))}
+  #view-root small,#view-root .panel-sub,#view-root .form-hint,
+  #view-root .small-note,#view-root .planner-footnote,
+  #view-root .planner-exercise-main span,#view-root .planner-exercise-main small{
+    font-size:12.5px!important;
+    line-height:1.45!important;
+  }
+}
+@media(max-width:390px){
+  #view-root .page-content{padding-left:10px;padding-right:10px}
+  #view-root .stats-grid{gap:7px}
+  #view-root .stat-card{padding:9px;min-height:84px}
+  #view-root .stat-value{font-size:19px}
+  #view-root .panel{padding:11px}
+  #view-root .macro-list{grid-template-columns:1fr}
+  #view-root .form-grid{grid-template-columns:minmax(0,1fr)}
+  #view-root .form-field.full{grid-column:auto}
+  .mobile-nav button{font-size:9.5px}
+  .mobile-nav button span{font-size:16px}
+  .cloud-top-btn{max-width:92px;font-size:9px}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:1100px){
+  html,body{min-width:320px;overflow-x:hidden}
+  .app-shell{min-height:100vh;min-height:100dvh}
+  .sidebar{
+    position:fixed;inset:0 auto 0 0;z-index:42;
+    width:min(270px,78vw);height:100vh;height:100dvh;
+    padding:12px 13px 10px;
+    transform:translate3d(-102%,0,0);
+    transition:transform 180ms cubic-bezier(.2,.75,.25,1);
+    border-radius:0 12px 12px 0;
+    contain:paint;will-change:transform;
+  }
+  .sidebar.open{transform:translate3d(0,0,0)}
+  .sidebar-head{margin:0 0 12px 2px}
+  .brand{margin:0;gap:8px}
+  .brand-symbol{width:30px;height:30px}
+  .brand-copy strong{font-size:17px}
+  .brand-copy small{font-size:7px}
+  .side-label{margin:3px 0 6px;font-size:9px}
+  .main-nav{gap:1px}
+  .nav-link{min-height:33px;padding:6px 9px;font-size:12px}
+  .sidebar-bottom{margin-top:auto}
+  .privacy-card{padding:7px;margin-bottom:6px}
+  .profile-mini{padding-top:6px}
+  .sidebar-scrim:not([hidden]){
+    display:block;position:fixed;inset:0;z-index:41;
+    background:rgba(0,0,0,.42);backdrop-filter:none;
+  }
+  .main-area{width:100%;min-width:0;margin-left:0}
+  .topbar{height:46px;min-height:46px;padding:0 13px;gap:8px;z-index:25}
+  .mobile-menu{display:grid;width:32px;height:32px;min-width:32px}
+  .breadcrumb{gap:6px;font-size:9px}
+  .breadcrumb span{font-size:7px}
+  .breadcrumb strong{font-size:10px}
+  .today-pill{display:none}
+  .topbar-right{gap:5px}
+  .cloud-top-btn{padding:5px 8px;font-size:9px}
+  .theme-toggle,.top-avatar{width:30px;height:30px;min-width:30px}
+  .page-content{width:100%;max-width:none;margin:0;padding:10px 15px 14px;min-width:0}
+  #view-root{min-width:0}
+  #view-root .page-heading{margin:0 0 9px;gap:8px}
+  #view-root .page-heading h1{font-size:21px}
+  #view-root .page-heading p{font-size:12px}
+  #view-root .heading-actions{width:auto;gap:6px}
+  #view-root .heading-actions .btn{min-height:34px;padding:6px 9px;font-size:11px}
+  #view-root .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  #view-root .stat-card{min-height:70px;padding:8px}
+  #view-root .stat-value{font-size:18px;margin:5px 0 2px}
+  #view-root .stat-top,#view-root .stat-foot{font-size:11px!important}
+  #view-root .dashboard-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:8px}
+  #view-root .grid{gap:8px}
+  #view-root .panel{padding:9px;margin-bottom:7px;border-radius:11px}
+  #view-root .panel-head{margin-bottom:7px}
+  #view-root .panel-head h2{font-size:13px}
+  #view-root .panel-sub{font-size:11px!important}
+  #view-root .daily-command-panel{padding:9px}
+  #view-root .daily-command-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #view-root .daily-goal-card{padding:7px}
+  #view-root .daily-goal-card strong{font-size:13px}
+  #view-root .daily-goal-card small{font-size:10px!important}
+  #view-root .daily-command-actions{display:flex;flex-wrap:wrap;gap:6px}
+  #view-root .daily-command-actions .btn{min-height:32px;font-size:10px}
+  #view-root .visual-hero{grid-template-columns:minmax(0,1fr) minmax(180px,.8fr);gap:0}
+  #view-root .visual-hero-copy{padding:10px}
+  #view-root .visual-hero-copy h2{font-size:20px}
+  #view-root .visual-hero-copy p{font-size:11px}
+  #view-root .visual-hero-image{height:112px;min-height:112px}
+  #view-root .visual-hero-image img{height:112px;min-height:112px}
+  #view-root .macro-layout{grid-template-columns:90px minmax(0,1fr);gap:8px}
+  #view-root .calorie-ring{width:86px;height:86px}
+  #view-root .ring-center strong{font-size:15px}
+  #view-root .ring-center span,#view-root .ring-center small{font-size:9px}
+  #view-root .macro-list{grid-template-columns:1fr;gap:6px}
+  #view-root .water-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #view-root .water-actions button{font-size:9px;padding:5px 3px;min-height:30px}
+  #view-root .planner-day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-root .planner-day-card{padding:8px}
+  #view-root .planner-exercise-visual-pair{max-width:270px}
+  #view-root .planner-exercise-main strong{font-size:12px!important}
+  #view-root .table-scroll{max-width:100%;overflow-x:auto}
+  #view-root .data-table{min-width:460px}
+  #view-root .footer{display:none}
+  .mobile-nav{display:none!important}
+  .modal{max-height:88dvh}
+  .toast-region{bottom:10px}
+}
+@media (orientation:landscape) and (max-height:390px) and (max-width:1100px){
+  .topbar{height:42px;min-height:42px}
+  .page-content{padding-top:7px}
+  #view-root .panel{padding:8px;margin-bottom:6px}
+  #view-root .stat-card{min-height:64px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar{transition:none!important}
+}
