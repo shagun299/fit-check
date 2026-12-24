@@ -432,6 +432,9 @@
     const display=$("#rest-timer-display"),start=$("#rest-start-button");
     if(display)display.textContent=formatClock(restRemaining);
     if(start)start.textContent=restInterval?"Pause":"Start";
+    const liveDisplay=$("#live-rest-timer"),liveStart=$("#live-rest-start-button");
+    if(liveDisplay)liveDisplay.textContent=formatClock(restRemaining);
+    if(liveStart)liveStart.textContent=restInterval?"Pause":"Start";
   }
   function stopRestTimer() {
     if(restInterval!==null){clearInterval(restInterval);restInterval=null;}
@@ -775,9 +778,9 @@
     const total=live.exercises.reduce((sum,exercise)=>sum+exercise.sets.length,0);
     const done=live.exercises.reduce((sum,exercise)=>sum+exercise.sets.filter(set=>set.done).length,0);
     const pct=total?Math.round(done/total*100):0;
-    const cards=live.exercises.map((exercise,exerciseIndex)=>"<article class='live-exercise-card'><div class='live-exercise-head'><strong>"+safe(exercise.name)+"</strong><button class='btn btn-ghost btn-small' data-action='remove-live-exercise' data-exercise-index='"+exerciseIndex+"'>Remove</button></div><div class='live-set-list'>"+exercise.sets.map((set,setIndex)=>"<div class='live-set-row "+(set.done?"is-done":"")+"'><span class='live-set-number'>"+(setIndex+1)+"</span><label>Reps<input type='number' min='1' max='200' value='"+safe(set.reps)+"' data-live-reps data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'></label><label>Load kg<input type='number' min='0' max='500' step='0.5' value='"+safe(set.weight)+"' data-live-weight data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'></label><button class='btn "+(set.done?"btn-secondary":"btn-primary")+" btn-small' data-action='toggle-live-set' data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'>"+(set.done?"✓ Done":"Complete")+"</button></div>").join("")+"<button class='inline-link live-add-set' data-action='add-live-set' data-exercise-index='"+exerciseIndex+"'>＋ Add set</button></div></article>").join("");
+    const cards=live.exercises.map((exercise,exerciseIndex)=>"<article class='live-exercise-card'><div class='live-exercise-head'><label class='live-exercise-name'><span>Exercise</span><input type='text' maxlength='70' value='"+safe(exercise.name)+"' data-live-exercise-name data-exercise-index='"+exerciseIndex+"'></label><button class='btn btn-ghost btn-small' data-action='remove-live-exercise' data-exercise-index='"+exerciseIndex+"'>Remove</button></div><div class='live-set-list'>"+exercise.sets.map((set,setIndex)=>"<div class='live-set-row "+(set.done?"is-done":"")+"'><span class='live-set-number'>"+(setIndex+1)+"</span><label>Reps<input type='number' min='1' max='200' value='"+safe(set.reps)+"' data-live-reps data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'></label><label>Load kg<input type='number' min='0' max='500' step='0.5' value='"+safe(set.weight)+"' data-live-weight data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'></label><button class='btn "+(set.done?"btn-secondary":"btn-primary")+" btn-small' data-action='toggle-live-set' data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'>"+(set.done?"✓ Done":"Complete")+"</button></div>").join("")+"<button class='inline-link live-add-set' data-action='add-live-set' data-exercise-index='"+exerciseIndex+"'>＋ Add set</button></div></article>").join("");
     const elapsed=Math.max(0,Math.floor((Date.now()-num(live.startedAt))/1000));
-    return "<section class='panel live-workout-panel'><div class='live-workout-top'><div><span class='eyebrow'>LIVE WORKOUT · IN PROGRESS</span><h2>"+safe(live.name)+"</h2><p>"+safe(live.muscle)+" · Started "+new Date(live.startedAt).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+"</p></div><div class='live-workout-clock' id='live-workout-clock'>"+formatClock(elapsed)+"</div></div><div class='live-progress-line'><div><span>"+done+" of "+total+" sets complete</span><strong>"+pct+"%</strong></div><div class='progress-track'><div class='progress-fill' style='width:"+pct+"%'></div></div></div><div class='live-exercise-list'>"+cards+"</div><div class='live-workout-actions'><button class='btn btn-secondary btn-small' data-action='add-live-exercise'>＋ Add exercise</button><button class='btn btn-ghost btn-small' data-action='discard-live-workout'>Discard</button><button class='btn btn-primary' data-action='finish-live-workout'>Finish workout</button></div><p class='small-note'>Your session is saved locally while in progress. Only sets marked Done are included when you finish.</p></section>";
+    return "<section class='panel live-workout-panel'><div class='live-workout-top'><div><span class='eyebrow'>LIVE WORKOUT · IN PROGRESS</span><h2>"+safe(live.name)+"</h2><p>"+safe(live.muscle)+" · Started "+new Date(live.startedAt).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+"</p></div><div class='live-workout-clock' id='live-workout-clock'>"+formatClock(elapsed)+"</div></div><div class='live-progress-line'><div><span>"+done+" of "+total+" sets complete</span><strong>"+pct+"%</strong></div><div class='progress-track'><div class='progress-fill' style='width:"+pct+"%'></div></div></div><div class='live-exercise-list'>"+cards+"</div><div class='live-rest-controls'><div><span>Rest timer</span><strong id='live-rest-timer'>"+formatClock(restRemaining)+"</strong></div><div><button class='btn btn-ghost btn-small' data-action='rest-preset' data-seconds='60'>60s</button><button class='btn btn-ghost btn-small' data-action='rest-preset' data-seconds='90'>90s</button><button class='btn btn-ghost btn-small' data-action='rest-preset' data-seconds='120'>120s</button><button class='btn btn-secondary btn-small' id='live-rest-start-button' data-action='rest-start'>"+(restInterval?"Pause":"Start")+"</button><button class='btn btn-ghost btn-small' data-action='rest-reset'>Reset</button></div></div><div class='live-workout-actions'><button class='btn btn-secondary btn-small' data-action='add-live-exercise'>＋ Add exercise</button><button class='btn btn-ghost btn-small' data-action='discard-live-workout'>Discard</button><button class='btn btn-primary' data-action='finish-live-workout'>Finish workout</button></div><p class='small-note'>Your session is saved locally while in progress. Only sets marked Done are included when you finish.</p></section>";
   }
   function toggleLiveSet(exerciseIndex,setIndex) {
     const live=state.activeWorkout,exercise=live&&live.exercises[exerciseIndex],set=exercise&&exercise.sets[setIndex];if(!set)return;
@@ -1411,6 +1414,20 @@
 
   document.addEventListener("change",event=>{
     if(event.target.id==="food-category-filter")applyFoodFilters();
+    if(event.target.matches("[data-live-reps],[data-live-weight],[data-live-exercise-name]")){
+      const exercise=state.activeWorkout?.exercises[num(event.target.dataset.exerciseIndex)];
+      if(exercise&&event.target.hasAttribute("data-live-exercise-name")){
+        const name=event.target.value.trim().slice(0,70);
+        if(name)exercise.name=name;
+      }else if(exercise){
+        const set=exercise.sets[num(event.target.dataset.setIndex)];
+        if(set){
+          if(event.target.hasAttribute("data-live-reps"))set.reps=clamp(num(event.target.value),1,200);
+          else set.weight=clamp(num(event.target.value),0,500);
+        }
+      }
+      saveState();
+    }
     if(event.target.id==="routine-muscle"){
       const form=$("#routine-form"),old=event.target.dataset.previous||"Chest",name=$("#routine-name").value.trim();
       if(!name||name===old+" day")$("#routine-name").value=event.target.value+" day";
