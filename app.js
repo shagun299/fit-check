@@ -455,6 +455,93 @@
     Legs:[["Leg press","machine","squat"],["Barbell back squat","barbell","squat"],["Goblet squat","dumbbell","squat"],["Smith machine squat","smith","squat"],["Leg extension","machine","knee-extension"],["Seated leg curl","machine","knee-flexion"],["Dumbbell Romanian deadlift","dumbbell","hinge"],["Barbell Romanian deadlift","barbell","hinge"],["Dumbbell split squat","dumbbell","single-leg"],["Reverse lunge","bodyweight","single-leg"],["Barbell hip thrust","barbell","hip-extension"],["Standing calf raise","machine","calf"]],
     Core:[["Plank","bodyweight","anti-extension"],["Dead bug","bodyweight","anti-extension"],["Cable crunch","cable","flexion"],["Reverse crunch","bodyweight","flexion"],["Hanging knee raise","machine","hip-flexion"],["Ab wheel rollout","bodyweight","anti-extension"],["Pallof press","cable","anti-rotation"],["Side plank","bodyweight","anti-rotation"],["Machine abdominal crunch","machine","flexion"],["Weighted sit-up","dumbbell","flexion"]]
   };
+
+  const PLANNER_EXERCISE_IMAGES={
+    "Barbell bench press":"bench-press-start.webp",
+    "Dumbbell flat press":"db-bench-press-start.webp",
+    "Machine chest press":"chest-press-machine-start.webp",
+    "Smith machine bench press":"smith-machine-bench-press-start.webp",
+    "Incline dumbbell press":"incline-db-press-start.webp",
+    "Incline machine press":"smith-machine-incline-bench-press-start.webp",
+    "Pec deck fly":"pec-deck-start.webp",
+    "Cable chest fly":"cable-fly-start.webp",
+    "Push-ups":"push-up-start.webp",
+    "Decline dumbbell press":"decline-bench-press-start.webp",
+    "Low-to-high cable fly":"cable-fly-start.webp",
+    "Dumbbell floor press":"dumbbell-floor-press-start.webp",
+    "Lat pulldown":"lat-pulldown-start.webp",
+    "Seated cable row":"seated-cable-row-start.webp",
+    "Chest-supported dumbbell row":"chest-supported-db-row-start.webp",
+    "Barbell bent-over row":"barbell-row-start.webp",
+    "Assisted pull-up":"assisted-pull-ups-start.webp",
+    "One-arm dumbbell row":"single-arm-db-row-start.webp",
+    "Straight-arm cable pulldown":"straight-arm-pulldown-start.webp",
+    "T-bar row":"t-bar-row-start.webp",
+    "Back extension":"back-extension-start.webp",
+    "Inverted row":"inverted-row-start.webp",
+    "Close-grip lat pulldown":"close-grip-lat-pulldown-start.webp",
+    "Dumbbell pullover":"db-pullover-start.webp",
+    "Seated dumbbell shoulder press":"seated-db-press-start.webp",
+    "Machine shoulder press":"machine-shoulder-press-start.webp",
+    "Arnold press":"arnold-press-start.webp",
+    "Dumbbell lateral raise":"lateral-raise-start.webp",
+    "Cable lateral raise":"cable-lateral-raise-start.webp",
+    "Machine lateral raise":"plate-loaded-lateral-raise-start.webp",
+    "Reverse pec deck":"machine-reverse-fly-start.webp",
+    "Rear-delt cable fly":"cable-reverse-fly-start.webp",
+    "Face pull":"face-pull-start.webp",
+    "Dumbbell front raise":"dumbbell-front-raise-start.webp",
+    "Lean-away cable lateral raise":"cable-lateral-raise-start.webp",
+    "Seated lateral raise":"seated-dumbbell-lateral-raise-start.webp",
+    "EZ-bar curl":"ez-bar-curl-start.webp",
+    "Alternating dumbbell curl":"bicep-curl-start.webp",
+    "Hammer curl":"hammer-curl-start.webp",
+    "Cable curl":"cable-curl-start.webp",
+    "Preacher curl machine":"machine-preacher-curl-start.webp",
+    "Incline dumbbell curl":"incline-db-curl-start.webp",
+    "Concentration curl":"concentration-curl-start.webp",
+    "Reverse EZ-bar curl":"ez-bar-reverse-curl-start.webp",
+    "Bayesian cable curl":"cable-curl-start.webp",
+    "Cross-body hammer curl":"cross-body-hammer-curl-start.webp",
+    "Rope triceps pushdown":"tricep-pushdown-start.webp",
+    "Overhead cable extension":"cable-overhead-tricep-extension-start.webp",
+    "Skull crusher":"skull-crusher-start.webp",
+    "Close-grip bench press":"close-grip-bench-press-start.webp",
+    "Assisted dip":"assisted-dips-start.webp",
+    "Dumbbell overhead extension":"overhead-tricep-extension-start.webp",
+    "Dumbbell kickback":"tricep-kickback-start.webp",
+    "Diamond push-up":"diamond-push-ups-start.webp",
+    "Straight-bar pushdown":"tricep-pushdown-start.webp",
+    "Lying dumbbell extension":"lying-tricep-extension-start.webp",
+    "Leg press":"leg-press-start.webp",
+    "Barbell back squat":"squat-start.webp",
+    "Goblet squat":"db-goblet-squat-start.webp",
+    "Smith machine squat":"smith-machine-squat-start.webp",
+    "Leg extension":"leg-extension-start.webp",
+    "Seated leg curl":"seated-leg-curl-start.webp",
+    "Dumbbell Romanian deadlift":"dumbbell-romanian-deadlift-start.webp",
+    "Barbell Romanian deadlift":"romanian-deadlift-start.webp",
+    "Dumbbell split squat":"dumbbell-split-squat-start.webp",
+    "Reverse lunge":"reverse-lunge-start.webp",
+    "Barbell hip thrust":"hip-thrust-start.webp",
+    "Standing calf raise":"standing-calf-raise-start.webp",
+    "Plank":"plank-main.webp",
+    "Dead bug":"dead-bug-start.webp",
+    "Cable crunch":"cable-crunch-start.webp",
+    "Reverse crunch":"reverse-crunches-start.webp",
+    "Hanging knee raise":"hanging-knee-raise-start.webp",
+    "Ab wheel rollout":"ab-wheel-rollout-start.webp",
+    "Pallof press":"cable-pallof-press-start.webp",
+    "Side plank":"side-plank-main.webp",
+    "Machine abdominal crunch":"machine-seated-crunch-start.webp",
+    "Weighted sit-up":"sit-ups-start.webp"
+  };
+  function plannerExerciseImageMarkup(exercise) {
+    const file=PLANNER_EXERCISE_IMAGES[exercise.name];
+    if(!file)return "<div class='planner-exercise-visual planner-exercise-visual-fallback'>Exercise illustration unavailable</div>";
+    const url="https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/"+file;
+    return "<div class='planner-exercise-visual'><img src='"+url+"' alt='"+safe(exercise.name)+" exercise demonstration' loading='lazy' decoding='async' referrerpolicy='no-referrer' onerror='this.hidden=true;this.nextElementSibling.hidden=false'><span hidden>Illustration unavailable</span></div>";
+  }
   let plannerWeekIndex=0;
   function plannerWeekStart(date=new Date()) {const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
   function plannerAddDays(key,count) {const d=dateFromKey(key);d.setDate(d.getDate()+count);return dateKey(d);}
@@ -519,7 +606,7 @@
     const cards=week.days.map(day=>{
       const exercises=day.exercises.map(exercise=>{
         const previous=previousExercise(exercise.name,day.date);
-        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><strong>"+safe(exercise.name)+"</strong><span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
+        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><strong>"+safe(exercise.name)+"</strong>"+plannerExerciseImageMarkup(exercise)+"<span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
       }).join("");
       const status=day.status==="completed"?"Completed":day.status==="skipped"?"Skipped":"Planned";
       return "<article class='planner-day-card'><div class='planner-day-head'><div><span class='planner-day-date'>"+safe(day.day)+" · "+prettyDate(day.date,{day:"numeric",month:"short"})+"</span><h3>"+safe(day.title)+"</h3><small>"+day.exercises.length+" exercises · "+safe(state.workoutPlanner.config.sessionMinutes)+" min target</small></div><span class='planner-status "+safe(day.status)+"'>"+status+"</span></div><div class='planner-exercise-list'>"+(exercises||"<p class='small-note'>No exercises match the current equipment profile. Update gym equipment preferences.</p>")+"</div><div class='planner-day-actions'><button class='btn btn-primary btn-small' data-action='start-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>"+(day.status==="completed"?"Train again":"Start this workout")+"</button>"+(day.status!=="completed"?"<button class='btn btn-ghost btn-small' data-action='skip-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>Mark skipped</button>":"")+"</div></article>";
