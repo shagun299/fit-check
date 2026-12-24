@@ -2336,3 +2336,51 @@ body.is-offline .cloud-top-btn{opacity:.7}
   .live-rest-controls>div:last-child{width:100%}
   .live-rest-controls .btn{flex:1}
 }
+
+
+/* BRAND COLOUR CONSISTENCY · restore FitCheck green accents across all controls */
+:root{
+  --lime:#c6f36b;
+  --lime-dark:#a6d94e;
+  --blue:#91b98b;
+}
+body.theme-light{
+  --lime:#5f8734;
+  --lime-dark:#4d7029;
+  --blue:#60845b;
+}
+#view-root button,
+#view-root [role="button"],
+#view-root .nav-link,
+.mobile-nav button{
+  accent-color:var(--lime);
+}
+input[type="checkbox"],input[type="radio"],input[type="range"],progress{
+  accent-color:var(--lime);
+}
+select,select option{
+  color:var(--text);
+  background-color:var(--panel-2);
+}
+select option:checked{
+  color:var(--text);
+  background-color:color-mix(in srgb,var(--lime) 24%,var(--panel));
+}
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible{
+  outline-color:var(--lime);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--lime) 18%,transparent);
+}
+#view-root .btn-primary,
+#view-root .nav-link.active,
+.mobile-nav button.active{
+  border-color:color-mix(in srgb,var(--lime) 38%,var(--line));
+}
+#view-root a:not(.btn),
+#view-root .inline-link,
+#view-root .tag.blue,
+#view-root .food-source a{
+  color:var(--lime);
+}
