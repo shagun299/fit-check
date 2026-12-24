@@ -1155,11 +1155,15 @@
     state.measurements.push(item);saveState();closeModal();render();toast("Body measurements saved.");
   }
 
+  function isCompactNavigation() {
+    return window.matchMedia("(max-width: 720px), (orientation: landscape) and (max-height: 560px) and (max-width: 1100px)").matches;
+  }
+
   function setSidebarOpen(open) {
     const sidebar = $("#sidebar");
     const scrim = $("#sidebar-scrim");
     const toggle = $("#menu-toggle");
-    const shouldOpen = Boolean(open) && window.matchMedia("(max-width: 720px)").matches;
+    const shouldOpen = Boolean(open) && isCompactNavigation();
     sidebar.classList.toggle("open", shouldOpen);
     document.body.classList.toggle("sidebar-open", shouldOpen);
     if (scrim) scrim.hidden = !shouldOpen;
@@ -1282,7 +1286,7 @@
   $("#menu-toggle").addEventListener("click",()=>setSidebarOpen(!$("#sidebar").classList.contains("open")));
   $("#sidebar-close").addEventListener("click",()=>setSidebarOpen(false));
   $("#sidebar-scrim").addEventListener("click",()=>setSidebarOpen(false));
-  window.addEventListener("resize",()=>{if(window.innerWidth>720)setSidebarOpen(false);});
+  window.addEventListener("resize",()=>{if(!isCompactNavigation())setSidebarOpen(false);});
   $("#theme-toggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";saveState();render();});
   document.addEventListener("keydown",event=>{
     const backdrop=$("#modal-backdrop");
