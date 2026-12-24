@@ -159,13 +159,21 @@
     $("#toast-region").appendChild(node);
     setTimeout(()=>node.remove(),2800);
   }
+  let modalReturnFocus=null;
   function openModal(title,content,eyebrow="QUICK ADD") {
+    const backdrop=$("#modal-backdrop");
+    if(backdrop.hidden)modalReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
     $("#modal-title").textContent=title;$("#modal-eyebrow").textContent=eyebrow;
-    $("#modal-body").innerHTML=content;$("#modal-backdrop").hidden=false;document.body.style.overflow="hidden";
-    const first=$("input:not([type=hidden]),select,textarea",$("#modal-body"));
-    if(first) setTimeout(()=>first.focus(),30);
+    $("#modal-body").innerHTML=content;backdrop.hidden=false;document.body.style.overflow="hidden";
+    const first=$("input:not([type=hidden]),select,textarea,button:not([disabled])",$("#modal-body"));
+    setTimeout(()=>{if(!backdrop.hidden)(first||$(".modal",backdrop))?.focus();},40);
   }
-  function closeModal() { $("#modal-backdrop").hidden=true;document.body.style.overflow=""; }
+  function closeModal() {
+    const backdrop=$("#modal-backdrop");if(backdrop.hidden)return;
+    backdrop.hidden=true;document.body.style.overflow="";
+    const target=modalReturnFocus;modalReturnFocus=null;
+    if(target&&target.isConnected)setTimeout(()=>target.focus(),0);
+  }
   function formValues(form) { return Object.fromEntries(new FormData(form).entries()); }
 
   function mealIcon(category) { return ({Breakfast:"☀",Lunch:"◒",Dinner:"☾",Snack:"✳"})[category]||"◉"; }
@@ -952,7 +960,7 @@
     if(!labels[currentPage])currentPage="dashboard";
     document.body.classList.toggle("theme-light",state.theme==="light");
     $("#crumb-current").textContent=labels[currentPage];
-    $$(".nav-link[data-page],.mobile-nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
+    $(".nav-link[data-page],.mobile-nav button[data-page]").forEach(b=>{const active=b.dataset.page===currentPage;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     const name=state.profile.name||"Your profile";
     $("#profile-name-mini").textContent=name;
     $("#avatar-initial").textContent=(name.trim()[0]||"F").toUpperCase();
@@ -1164,7 +1172,7 @@
 
   document.addEventListener("click",event=>{
     const page=event.target.closest("[data-page]");
-    if(page){event.preventDefault();currentPage=page.dataset.page;render();setSidebarOpen(false);return;}
+    if(page){event.preventDefault();currentPage=page.dataset.page;render();setSidebarOpen(false);window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return;}
     const button=event.target.closest("[data-action]");
     if(!button)return;
     const action=button.dataset.action,id=button.dataset.id;
@@ -1277,9 +1285,19 @@
   window.addEventListener("resize",()=>{if(window.innerWidth>720)setSidebarOpen(false);});
   $("#theme-toggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";saveState();render();});
   document.addEventListener("keydown",event=>{
+    const backdrop=$("#modal-backdrop");
     if(event.key==="Escape"){
+      if(!backdrop.hidden)closeModal();
       if($("#sidebar").classList.contains("open"))setSidebarOpen(false);
-      if(!$("#modal-backdrop").hidden)closeModal();
+      return;
+    }
+    if(event.key==="Tab"&&!backdrop.hidden){
+      const modal=$(".modal",backdrop);
+      const focusable=$("button:not([disabled]),a[href],input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])",modal).filter(el=>el.offsetWidth||el.offsetHeight||el===document.activeElement);
+      if(!focusable.length){event.preventDefault();modal.focus();return;}
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
     }
   });
 
