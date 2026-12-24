@@ -648,3 +648,24 @@ body.theme-light .planner-day-check span,body.theme-light .planner-equipment-gri
  .planner-week-tab small{display:none}
  .planner-week-summary h3{font-size:12px}
 }
+
+
+/* EXERCISE VISUALS · one movement-specific illustration below every planned exercise */
+.planner-exercise-row{align-items:flex-start}
+.planner-exercise-main{flex:1;min-width:0}
+.planner-exercise-visual{
+  display:flex;align-items:center;justify-content:center;
+  width:min(100%,190px);height:126px;margin:6px 0 7px;
+  overflow:hidden;border:1px solid var(--line);border-radius:8px;
+  background:#111a20;
+}
+.planner-exercise-visual img{display:block;width:100%;height:100%;object-fit:contain;padding:4px}
+.planner-exercise-visual span{font-size:8px;color:var(--muted)}
+.planner-exercise-visual[hidden],.planner-exercise-visual img[hidden]{display:none}
+.planner-exercise-row>.btn{margin-top:2px}
+body.theme-light .planner-exercise-visual{background:#edf2f4;border-color:#dce4e7}
+@media(max-width:720px){
+ .planner-exercise-row{gap:7px}
+ .planner-exercise-visual{width:min(100%,170px);height:116px}
+ .planner-exercise-row>.btn{padding:6px 7px}
+}
