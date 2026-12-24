@@ -1952,3 +1952,22 @@ h1,h2,h3,h4{font-family:var(--font-display);letter-spacing:-.035em}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Drawer content visibility fixes for portrait phones and short landscape phones */
+@media(max-width:720px){
+  .brand-copy{display:flex;flex-direction:column}
+  .side-label{display:block}
+  .privacy-card{display:flex}
+  .profile-mini-copy{display:flex;flex-direction:column}
+  .mini-edit,.sidebar-close{display:grid}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){
+  body.sidebar-open{overflow:hidden}
+  .brand-copy{display:flex;flex-direction:column}
+  .side-label{display:block}
+  .nav-link span:not(.nav-icon){display:inline}
+  .privacy-card{display:flex}
+  .profile-mini-copy{display:flex;flex-direction:column}
+  .mini-edit,.sidebar-close{display:grid}
+}
