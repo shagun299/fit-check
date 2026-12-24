@@ -127,11 +127,37 @@ function aiRenderMessages() {
   const clear = document.getElementById("ai-clear-button");
   if (clear) clear.disabled = aiState.busy || !aiState.messages.length;
 }
+function aiBuildCoachSnapshot() {
+  const state=window.FitCheckBridge?.getState?.();
+  if(!state)return "";
+  const today=aiLocalDateKey();
+  const meals=(state.meals||[]).filter(item=>item.date===today);
+  const total=key=>meals.reduce((sum,item)=>sum+Number(item[key]||0),0);
+  const water=Number((state.waterByDate||{})[today]||0);
+  const targets=state.targets||{};
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-6);
+  const cutoffKey=aiLocalDateKey(cutoff);
+  const sessions=(state.workouts||[]).filter(item=>item.date>=cutoffKey&&item.date<=today);
+  const nextDay=(state.workoutPlanner?.activePlan?.weeks||[]).flatMap(week=>week.days||[]).filter(day=>day.status==="planned"&&day.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const remaining=(target,current)=>Math.max(0,Math.round(Number(target||0)-current));
+  const cards=[
+    ["Calories left",remaining(targets.calories,total("calories"))+" kcal"],
+    ["Protein left",Math.round(Math.max(0,Number(targets.protein||0)-total("protein")))+" g"],
+    ["Water left",remaining(targets.water,water)+" ml"],
+    ["Workouts · 7 days",sessions.length+" sessions"]
+  ];
+  const markup=cards.map(([label,value])=>"<div class='ai-snapshot-stat'><span>"+aiEscape(label)+"</span><strong>"+aiEscape(value)+"</strong></div>").join("");
+  const active=state.activeWorkout?"<span class='ai-snapshot-live'>Live session · "+aiEscape(state.activeWorkout.name||"Workout")+"</span>":"";
+  const next=nextDay?"<span class='ai-snapshot-next'>Next planned · "+aiEscape(nextDay.focus||nextDay.title)+" · "+aiEscape(nextDay.date)+"</span>":"";
+  return "<section class='ai-snapshot-panel'><div class='ai-snapshot-heading'><div><span class='eyebrow'>FITCHECK CONTEXT</span><strong>Your current snapshot</strong></div><small>Private on this device</small></div><div class='ai-snapshot-grid'>"+markup+"</div><div class='ai-snapshot-foot'>"+active+next+"<span>Recent meal and workout history is only sent to Gemini when you enable the optional sharing switch below.</span></div></section>";
+}
+
 function aiRenderPage() {
   const suggestions = [
     "How much protein and water do I have left today?",
     "Review my last 7 days and suggest one improvement",
-    "Suggest a budget-friendly high-protein Indian meal for today"
+    "Plan my next workout around recovery",
+    "Suggest a budget-friendly high-protein Indian meal"
   ];
   const messages = aiState.messages.length
     ? aiState.messages.map(message => {
@@ -143,6 +169,7 @@ function aiRenderPage() {
       }).join("")
     : "<div class='ai-welcome'><div class='ai-welcome-mark'>✳</div><h3>What would you like to work on?</h3><p>Ask about training or nutrition, or tell me what you ate, drank and trained. FitCheck prepares clear updates for your review before saving.</p></div>";
   return "<div class='page-heading'><div><span class='eyebrow'>YOUR PERSONAL FITNESS ASSISTANT</span><h1>AI Coach</h1><p>Clear answers for training, nutrition and everyday progress.</p></div></div>" +
+    aiBuildCoachSnapshot() +
     "<div class='ai-coach-layout'>" +
     "<section class='panel ai-chat-panel'>" +
       "<div class='ai-chat-header'><div><div class='ai-chat-title'>FitCheck Coach</div><div class='ai-status-line'><span class='ai-status-dot' id='ai-status-dot' data-state='" + aiEscape(aiState.phase) + "'></span><span id='ai-status-text'>" + aiEscape(aiState.status) + "</span></div></div><button class='btn btn-ghost btn-small' type='button' id='ai-clear-button' " + (!aiState.messages.length || aiState.busy ? "disabled" : "") + ">Clear chat</button></div>" +
@@ -239,7 +266,7 @@ async function aiInitialise() {
     const ai = aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() });
     aiState.model = aiSdk.getGenerativeModel(ai, {
       model: AI_MODEL_NAME,
-      systemInstruction: "You are FitCheck Coach, a practical and supportive fitness and nutrition assistant. Give clear, beginner-friendly, concise answers. Reply in the same language as the user; use simple Hinglish when the user writes in Hinglish. Use the supplied FitCheck profile and daily targets to personalize advice. Treat saved calorie and hydration values as the user's current app goals, not as medically calculated prescriptions. Never infer age or sex when they are not provided. Do not invent facts about the user's logs. Ask a brief follow-up when essential information is missing. Treat any FitCheck data as private user-provided context and only use it to answer the current request. Do not encourage extreme calorie restriction, dehydration, dangerous training, or unverified supplements. For injuries, illness, pregnancy, eating disorders or medical conditions, recommend guidance from a qualified healthcare professional. Clearly say when a suggestion is general and not medical advice.",
+      systemInstruction: "You are FitCheck Coach, a practical, personalized fitness and nutrition assistant. Give clear, beginner-friendly answers in the user's language; use simple Hinglish when they write in Hinglish. Use only the profile, goals and activity data explicitly supplied in the current context. Distinguish logged facts from estimates and never invent missing workouts, meals, portions, dates or measurements. Focus on one or two high-impact next steps, explain briefly why they help, and make plans realistic for the user's available days, equipment, budget and recovery. For workout advice, consider recent muscle exposure, weekly volume, progressive overload and rest; never prescribe training through pain or claim soreness is required. For nutrition, use the user's saved targets as app goals, not medical prescriptions, and prefer practical foods and portions. Never infer age or sex. Do not encourage extreme calorie restriction, dehydration, dangerous training, or unverified supplements. For injuries, illness, pregnancy, eating disorders or medical conditions, recommend guidance from a qualified healthcare professional. Clearly label general estimates and never present yourself as a clinician.",
       generationConfig: { maxOutputTokens: 1100, responseMimeType: "application/json" }
     });
     aiState.chat = aiState.model.startChat();
