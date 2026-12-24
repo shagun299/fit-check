@@ -68,7 +68,7 @@
 
   let state = loadState();
   let currentPage = "dashboard";
-  let editingRoutineId = null;
+
   let calendarOffset = 0;
   let restRemaining = 90;
   let restPreset = 90;
@@ -348,60 +348,6 @@
       "<div class='section-title'>Exercises and working sets</div><div class='exercise-builder' id='exercise-builder'>"+rows+"</div><datalist id='exercise-suggestions'>"+exerciseSuggestions.map(name=>"<option value='"+safe(name)+"'></option>").join("")+"</datalist><button type='button' class='btn btn-secondary btn-small' style='margin-top:12px' data-action='add-exercise'>＋ Add exercise</button>"+
       "<div class='form-field' style='margin-top:14px'><label for='workout-notes'>Session notes</label><textarea id='workout-notes' name='notes' rows='2' maxlength='500' placeholder='How did the session feel?'>"+safe(workout?workout.notes:"")+"</textarea></div>"+
       "<div class='modal-actions'><button type='button' class='btn btn-ghost' data-action='close-modal'>Cancel</button><button class='btn btn-primary' type='submit'>"+(workout?"Update workout":"Save workout")+"</button></div></form>";
-  }
-
-  function routineExerciseCard(name,savedExercise,defaultSelected=false) {
-    const active=Boolean(savedExercise)||defaultSelected,sets=savedExercise?normaliseSets(savedExercise):[{reps:20,weight:0},{reps:15,weight:0},{reps:12,weight:0}];
-    return "<div class='routine-exercise-card' data-exercise='"+safe(name)+"'><label class='routine-exercise-top'><input class='routine-check' type='checkbox' "+(active?"checked":"")+"><span>"+safe(name)+"</span><i>✓</i></label>"+
-      "<div class='routine-exercise-fields'><label>Sets<input data-routine-sets type='number' min='1' max='20' value='"+sets.length+"' "+(active?"":"disabled")+"></label>"+
-      "<label>Reps (slash separated)<input data-routine-reps maxlength='30' value='"+sets.map(x=>x.reps).join(" / ")+"' "+(active?"":"disabled")+"></label>"+
-      "<label>Load kg<input data-routine-load type='number' min='0' step='0.5' value='"+(savedExercise?savedExercise.load||0:0)+"' "+(active?"":"disabled")+"></label></div></div>";
-  }
-  function customRoutineRow(x={}) {
-    return "<div class='routine-custom-row'><input data-custom-name maxlength='60' placeholder='Your custom exercise' value='"+safe(x.name||"")+"'><input data-custom-sets type='number' min='1' max='20' value='"+safe(x.sets||3)+"' aria-label='Sets'><input data-custom-reps maxlength='30' value='"+safe(x.reps||"20 / 15 / 12")+"' aria-label='Reps'><input data-custom-load type='number' min='0' step='0.5' value='"+safe(x.load||0)+"' aria-label='Load in kilograms'><button type='button' class='remove-exercise' data-action='remove-custom-routine-exercise'>×</button></div>";
-  }
-  function routineBuilder(routine=null) {
-    const muscle=routine?routine.muscle:"Chest",names=EXERCISE_LIBRARY[muscle]||[];
-    const selected=routine?(routine.exercises||[]):[];
-    const cards=names.map(name=>{
-      const saved=selected.find(x=>x.name===name);
-      return routine?routineExerciseCard(name,saved||null,false):routineExerciseCard(name,null,true);
-    }).join("");
-    const custom=selected.filter(x=>!names.includes(x.name));
-    return "<form id='routine-form' data-editing='"+safe(routine?routine.id:"")+"'><div class='routine-builder-head'><div><span class='eyebrow'>YOUR TRAINING BLUEPRINT</span><h3>"+(routine?"Edit routine":"Create a routine")+"</h3><p>Choose exercises, define your sets and save this training day.</p></div>"+(routine?"<button type='button' class='btn btn-ghost btn-small' data-action='cancel-routine-edit'>Cancel</button>":"")+"</div>"+
-      "<div class='form-grid routine-form-fields'><div class='form-field'><label for='routine-name'>Routine name</label><input id='routine-name' name='name' required maxlength='50' value='"+safe(routine?routine.name:muscle+" day")+"'></div><div class='form-field'><label for='routine-muscle'>Muscle group</label><select id='routine-muscle' name='muscle' data-previous='"+safe(muscle)+"'>"+Object.keys(EXERCISE_LIBRARY).map(m=>"<option "+(m===muscle?"selected":"")+">"+m+"</option>").join("")+"</select></div></div>"+
-      "<div class='routine-library-head'><div><strong>Exercise library</strong><span>Five options for each muscle group</span></div><span class='tag'>SET YOUR PLAN</span></div><div class='routine-exercise-grid' id='routine-exercise-grid'>"+cards+"</div>"+
-      "<div class='routine-library-head custom-head'><div><strong>Custom exercises</strong><span>Add movements outside the library</span></div><button type='button' class='btn btn-secondary btn-small' data-action='add-custom-routine-exercise'>＋ Add custom</button></div><div class='routine-custom-list' id='routine-custom-list'>"+custom.map(customRoutineRow).join("")+"</div>"+
-      "<div class='form-field routine-notes-field'><label for='routine-notes'>Training notes</label><textarea id='routine-notes' name='notes' rows='3' maxlength='500' placeholder='Cues, warm-up, rest time or exercise substitutions...'>"+safe(routine?routine.notes:"")+"</textarea></div>"+
-      "<div class='routine-form-footer'><span class='small-note'>Saved on this device and included in your backup.</span><button class='btn btn-primary' type='submit'>"+(routine?"Update routine":"Save routine")+"</button></div></form>";
-  }
-  function renderSavedRoutines() {
-    if(!state.routines.length)return emptyState("＋","No routines saved","Build a training day and save it to reuse later.");
-    return "<div class='saved-routine-list'>"+state.routines.map(r=>{
-      const count=(r.exercises||[]).length,sets=(r.exercises||[]).reduce((s,e)=>s+num(e.sets),0);
-      return "<article class='saved-routine-card'><div class='saved-routine-top'><div><span class='routine-muscle-tag'>"+safe(r.muscle)+"</span><h4>"+safe(r.name)+"</h4></div><button class='icon-button' data-action='edit-routine' data-id='"+safe(r.id)+"' aria-label='Edit routine'>✎</button></div><p>"+count+" exercises · "+sets+" sets</p><div class='routine-exercise-chips'>"+(r.exercises||[]).slice(0,5).map(e=>"<span>"+safe(e.name)+"</span>").join("")+"</div>"+
-        (r.notes?"<div class='saved-routine-note'>"+safe(r.notes)+"</div>":"")+"<div class='saved-routine-actions'><button class='btn btn-primary btn-small' data-action='start-routine' data-id='"+safe(r.id)+"'>Start workout ↗</button><button class='btn btn-ghost btn-small' data-action='delete-routine' data-id='"+safe(r.id)+"'>Delete</button></div></article>";
-    }).join("")+"</div>";
-  }
-  function saveRoutine(form) {
-    const v=formValues(form),editing=form.dataset.editing||"";
-    const selected=$$(".routine-exercise-card",form).filter(card=>$(".routine-check",card).checked).map(card=>{
-      const sets=Math.max(1,num($("[data-routine-sets]",card).value));
-      const reps=String($("[data-routine-reps]",card).value||"12").split(/[\/,]/).map(x=>num(x.trim())).filter(Boolean);
-      const load=num($("[data-routine-load]",card).value);
-      const setDetails=Array.from({length:sets},(_,i)=>({reps:reps[i]||reps[reps.length-1]||12,weight:load}));
-      return {name:card.dataset.exercise,sets,reps:$("[data-routine-reps]",card).value,load,setDetails};
-    });
-    const custom=$$(".routine-custom-row",form).map(row=>{
-      const sets=Math.max(1,num($("[data-custom-sets]",row).value)),reps=num($("[data-custom-reps]",row).value.split(/[\/,]/)[0])||12,load=num($("[data-custom-load]",row).value);
-      return {name:$("[data-custom-name]",row).value.trim(),sets,reps:String($("[data-custom-reps]",row).value),load,setDetails:Array.from({length:sets},()=>({reps,weight:load}))};
-    }).filter(x=>x.name);
-    const exercises=selected.concat(custom);
-    if(!exercises.length){toast("Select at least one exercise.");return;}
-    const item={id:editing||makeId(),name:v.name.trim(),muscle:v.muscle,notes:v.notes.trim(),exercises,updatedAt:new Date().toISOString()};
-    const index=state.routines.findIndex(x=>x.id===editing);
-    if(index>=0)state.routines[index]=item;else state.routines.unshift(item);
-    editingRoutineId=null;saveState();render();toast(index>=0?"Routine updated.":"Routine saved.");
   }
 
   function getMonthDate(offset=0) { const d=new Date();return new Date(d.getFullYear(),d.getMonth()+offset,1); }
@@ -817,8 +763,7 @@
 
   function renderWorkoutModePanel() {
     const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];
-    const latestRoutine=state.routines[0];
-    return "<section class='panel workout-mode-panel'><div class='workout-mode-copy'><span class='eyebrow'>SMART WORKOUT MODE</span><h2>Ready for your next session?</h2><p>"+(last?"Last session: "+safe(last.name)+" · "+prettyDate(last.date)+" · "+(last.exercises||[]).length+" exercises. Reuse the session and adjust your working sets.":"Start with a blank session or create a reusable routine.")+"</p><div class='workout-mode-actions'>"+(last?"<button class='btn btn-primary btn-small' data-action='start-last-live'>Start live session ↗</button>":"")+(latestRoutine?"<button class='btn btn-primary btn-small' data-action='start-routine' data-id='"+safe(latestRoutine.id)+"'>Start "+safe(latestRoutine.name)+" live</button>":"")+(last?"<button class='btn btn-secondary btn-small' data-action='repeat-last-workout'>Edit last session</button>":"")+"<button class='btn btn-ghost btn-small' data-action='start-quick-workout'>Quick log</button></div></div><div class='workout-mode-stat'><strong>"+(last?(last.exercises||[]).length:0)+"</strong><span>exercises last time</span><small>Previous set performance appears when you log again.</small></div></section>";
+
   }
 
   function renderWorkouts() {
@@ -1324,7 +1269,6 @@
     if(action==="add-meal")openModal("Log a meal",mealForm());
     if(action==="add-food")openFood(id);
     if(action==="add-custom-food")openModal("Add custom food",customFoodForm(),"YOUR FOOD LIBRARY");
-    if(action==="add-custom-exercise"){$("#routine-custom-list").insertAdjacentHTML("beforeend",customRoutineRow());}
     if(action==="add-workout")openModal("Log a workout",workoutForm());
     if(action==="save-workout-planner-settings")saveWorkoutPlannerPreferences();
     if(action==="generate-workout-plan")generateWorkoutPlan();
@@ -1362,12 +1306,6 @@
     if(action==="remove-exercise"){const rows=$$(".exercise-entry",$("#exercise-builder"));if(rows.length>1)button.closest(".exercise-entry").remove();else toast("Keep at least one exercise.");}
     if(action==="add-set"){const row=button.closest(".exercise-entry"),list=$(".set-entry-list",row),index=$$(".set-entry",list).length;list.insertAdjacentHTML("beforeend",setRow(index,{reps:12,weight:0}));}
     if(action==="remove-set"){const list=button.closest(".set-entry-list");if($$(".set-entry",list).length>1)button.closest(".set-entry").remove();else toast("Each exercise needs at least one set.");}
-    if(action==="add-custom-routine-exercise")$("#routine-custom-list").insertAdjacentHTML("beforeend",customRoutineRow());
-    if(action==="remove-custom-routine-exercise")button.closest(".routine-custom-row").remove();
-    if(action==="edit-routine"){editingRoutineId=id;render();$("#routine-form").scrollIntoView({behavior:"smooth",block:"start"});}
-    if(action==="cancel-routine-edit"){editingRoutineId=null;render();}
-    if(action==="delete-routine"){if(confirm("Delete this saved routine? Completed workout history stays untouched.")){state.routines=state.routines.filter(x=>x.id!==id);if(editingRoutineId===id)editingRoutineId=null;saveState();render();toast("Routine deleted.");}}
-    if(action==="start-routine"){const r=state.routines.find(x=>x.id===id);if(r)startLiveWorkout({name:r.name,muscle:r.muscle,date:dateKey(),duration:60,notes:r.notes,exercises:r.exercises});}
     if(action==="edit-workout"){const w=state.workouts.find(x=>x.id===id);if(w)openModal("Edit workout",workoutForm(w),"UPDATE YOUR SESSION");}
     if(action==="delete-workout"){state.workouts=state.workouts.filter(x=>x.id!==id);const plan=state.workoutPlanner.activePlan;if(plan)plan.weeks.forEach(week=>week.days.forEach(day=>{if(day.completedWorkoutId===id){day.status="planned";day.completedWorkoutId="";}}));saveState();render();toast("Workout removed.");}
     if(action==="delete-meal"){state.meals=state.meals.filter(x=>x.id!==id);saveState();render();toast("Meal removed.");}
@@ -1402,7 +1340,6 @@
     const id=event.target.id;
     if(id==="meal-form"){event.preventDefault();addMeal(event.target);}
     if(id==="workout-form"){event.preventDefault();addWorkout(event.target);}
-    if(id==="routine-form"){event.preventDefault();saveRoutine(event.target);}
     if(id==="weight-form"){event.preventDefault();addWeight(event.target);}
     if(id==="measurements-form"){event.preventDefault();saveMeasurements(event.target);}
     if(id==="progress-photo-form"){event.preventDefault();saveProgressPhoto(event.target);}
@@ -1428,16 +1365,6 @@
         }
       }
       saveState();
-    }
-    if(event.target.id==="routine-muscle"){
-      const form=$("#routine-form"),old=event.target.dataset.previous||"Chest",name=$("#routine-name").value.trim();
-      if(!name||name===old+" day")$("#routine-name").value=event.target.value+" day";
-      event.target.dataset.previous=event.target.value;
-      $("#routine-exercise-grid").innerHTML=EXERCISE_LIBRARY[event.target.value].map(x=>routineExerciseCard(x,null,true)).join("");
-    }
-    if(event.target.classList.contains("routine-check")){
-      const card=event.target.closest(".routine-exercise-card");
-      $$("input:not(.routine-check)",card).forEach(x=>{x.disabled=!event.target.checked;});
     }
     if(event.target.id==="reminder-frequency"){
       const once=event.target.value==="once";$("#reminder-date-wrap").hidden=!once;$("#reminder-date").required=once;
