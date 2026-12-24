@@ -8,6 +8,7 @@
     targets: { calories: 2000, protein: 120, carbs: 220, fat: 65, water: 2500 },
     meals: [], workouts: [], weighIns: [], waterByDate: {}, reminders: [],
     routines: [], savedMeals: [], customFoods: [], plannedMeals: [], measurements: [], progressPhotos: [],
+    favoriteFoods: [], activeWorkout: null,
     workoutPlanner: {config:{experience:"beginner",goal:"Body recomposition",sessionMinutes:60,splitStyle:"custom",trainingDays:["Monday","Tuesday","Friday","Saturday"],dayMuscles:{Monday:"Back",Tuesday:"Chest",Friday:"Legs",Saturday:"Shoulders"},equipment:["machine","dumbbell","barbell","cable","smith","bench","bodyweight"]},activePlan:null},
     habitChecks: {}, theme: "dark"
   };
@@ -651,6 +652,43 @@
     }).join("");
     return "<div class='planner-week-summary'><div><span class='eyebrow'>WEEK "+week.number+" · "+safe(phase.title.toUpperCase())+"</span><h3>"+prettyDate(week.startDate,{day:"numeric",month:"short"})+" – "+prettyDate(plannerAddDays(week.startDate,6),{day:"numeric",month:"short",year:"numeric"})+"</h3><p>"+safe(phase.note)+"</p></div><div class='planner-week-progress'><strong>"+completion.completed+"/"+completion.total+"</strong><small>sessions done</small><div><i style='width:"+completion.pct+"%'></i></div></div></div><div class='planner-day-grid'>"+cards+"</div>";
   }
+  function renderPlannerSmartReview() {
+    const plan=state.workoutPlanner.activePlan;if(!plan||!Array.isArray(plan.weeks))return "";
+    const today=dateKey(),allDays=plan.weeks.flatMap(week=>week.days||[]);
+    const missed=allDays.filter(day=>day.status==="planned"&&day.date<today);
+    const upcoming=allDays.filter(day=>day.status==="planned"&&day.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    let recovery="";
+    if(upcoming){
+      const recent=state.workouts.filter(workout=>String(workout.muscle||"").toLowerCase()===String(upcoming.focus||"").toLowerCase()).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      if(recent){
+        const days=Math.floor((dateFromKey(today)-dateFromKey(recent.date))/86400000);
+        if(days<2)recovery="<p class='planner-smart-note'>Recovery check: your last "+safe(upcoming.focus)+" session was "+(days===0?"today":days+" day(s) ago")+". Check soreness and movement quality before repeating hard work.</p>";
+      }
+    }
+    return "<section class='planner-smart-review'><div><span class='eyebrow'>PLANNER INTELLIGENCE</span><strong>"+(missed.length?missed.length+" missed session(s) need a new date":"Your plan is up to date")+"</strong><small>Missed sessions are never silently deleted. Reschedule them around your chosen training days.</small></div>"+(missed.length?"<button class='btn btn-secondary btn-small' data-action='reschedule-missed-workouts'>Reschedule missed</button>":"")+"</section>"+recovery;
+  }
+  function rescheduleMissedWorkouts() {
+    const plan=state.workoutPlanner.activePlan;if(!plan)return;
+    const today=dateKey(),days=(plan.weeks||[]).flatMap(week=>week.days||[]);
+    const missed=days.filter(day=>day.status==="planned"&&day.date<today).sort((a,b)=>a.date.localeCompare(b.date));
+    if(!missed.length){toast("No missed sessions to reschedule.");return;}
+    const selected=state.workoutPlanner.config.trainingDays||[];
+    const weekdays=selected.length?selected:PLANNER_DAYS;
+    const occupied=new Set(days.filter(day=>day.date>=today&&!missed.includes(day)).map(day=>day.date));
+    let cursor=new Date();cursor.setDate(cursor.getDate()+1);
+    let moved=0;
+    for(const day of missed){
+      let found="";
+      for(let attempt=0;attempt<90;attempt++){
+        const key=dateKey(cursor),weekday=PLANNER_DAYS[(cursor.getDay()+6)%7];
+        if(weekdays.includes(weekday)&&!occupied.has(key)){found=key;break;}
+        cursor.setDate(cursor.getDate()+1);
+      }
+      if(!found)break;
+      day.rescheduledFrom=day.date;day.date=found;occupied.add(found);moved++;cursor.setDate(cursor.getDate()+1);
+    }
+    saveState();render();toast(moved+" missed session(s) moved to your next available training day(s).");
+  }
   function renderAdaptiveWorkoutPlanner() {
     const planner=state.workoutPlanner||normaliseWorkoutPlanner(null),config=planner.config||STARTER.workoutPlanner.config,plan=planner.activePlan;
     let content="<div class='planner-empty'><div class='planner-empty-icon'>✳</div><h3>Your next 8 weeks, planned</h3><p>Choose your training days, split and available gym equipment. FitCheck builds a week-by-week plan with muscle-focused exercise rotation and equipment-aware alternatives.</p><button class='btn btn-primary btn-small' data-action='generate-workout-plan'>Generate my 8-week plan</button></div>";
@@ -658,7 +696,7 @@
       const tabs=plan.weeks.map((item,i)=>"<button class='planner-week-tab "+(i===plannerWeekIndex?"active":"")+"' data-action='select-planner-week' data-week-index='"+i+"'><span>W"+item.number+"</span><small>"+(item.days.some(x=>x.status==="completed")?item.days.filter(x=>x.status==="completed").length+"/"+item.days.length:"Plan")+"</small></button>").join("");
       content="<div class='planner-week-nav'><button class='icon-button' data-action='planner-week-prev' "+(plannerWeekIndex===0?"disabled":"")+" aria-label='Previous week'>‹</button><div class='planner-week-tabs'>"+tabs+"</div><button class='icon-button' data-action='planner-week-next' "+(plannerWeekIndex===plan.weeks.length-1?"disabled":"")+" aria-label='Next week'>›</button></div>"+renderPlannerWeek(week,plannerWeekIndex);
     }
-    return "<section class='panel adaptive-workout-planner'><div class='planner-main-head'><div><span class='eyebrow'>FITCHECK · ADAPTIVE WORKOUT PLANNER</span><h2>Plan your next training cycle</h2><p>Eight weeks of muscle-focused exercise rotation, your gym equipment and workout-history cues.</p></div><div class='planner-head-actions'><span class='tag'>8-WEEK CYCLE</span><button class='btn btn-secondary btn-small' data-action='generate-workout-plan'>"+(plan?"Regenerate plan":"Build my plan")+" ✦</button></div></div>"+plannerPreferencesMarkup(config)+(plan?"<div class='planner-active-plan'><div class='planner-plan-meta'><span><b>Current plan</b> · Starts "+prettyDate(plan.startDate,{day:"numeric",month:"short",year:"numeric"})+"</span><span>"+plan.weeks.length+" weeks · "+safe(config.splitStyle==="automatic"?"Automatic split":"Custom split")+"</span></div>"+content+"</div>":content)+"<p class='planner-footnote'>The planner uses saved preferences and workout-history cues. Exercise variation is for training variety, not a requirement to change every movement; repeat a movement when you need a consistent strength comparison.</p></section>";
+    return "<section class='panel adaptive-workout-planner'><div class='planner-main-head'><div><span class='eyebrow'>FITCHECK · ADAPTIVE WORKOUT PLANNER</span><h2>Plan your next training cycle</h2><p>Eight weeks of muscle-focused exercise rotation, your gym equipment and workout-history cues.</p></div><div class='planner-head-actions'><span class='tag'>8-WEEK CYCLE</span><button class='btn btn-secondary btn-small' data-action='generate-workout-plan'>"+(plan?"Regenerate plan":"Build my plan")+" ✦</button></div></div>"+plannerPreferencesMarkup(config)+(plan?"<div class='planner-active-plan'><div class='planner-plan-meta'><span><b>Current plan</b> · Starts "+prettyDate(plan.startDate,{day:"numeric",month:"short",year:"numeric"})+"</span><span>"+plan.weeks.length+" weeks · "+safe(config.splitStyle==="automatic"?"Automatic split":"Custom split")+"</span></div>"+content+"</div>":content)+renderPlannerSmartReview()+"<p class='planner-footnote'>The planner uses saved preferences and workout-history cues. Exercise variation is for training variety, not a requirement to change every movement; repeat a movement when you need a consistent strength comparison.</p></section>";
   }
   function saveWorkoutPlannerPreferences() {
     const form=$("#workout-plan-config");if(!form)return false;const config=plannerConfigFromForm(form);
@@ -708,7 +746,7 @@
       return {name:exercise.name,sets:exercise.sets,reps:String(reps),load:load,setDetails:Array.from({length:exercise.sets},()=>({reps:reps,weight:load}))};
     });
     const workout={id:"",name:day.title,muscle:day.focus,date:dateKey(),duration:state.workoutPlanner.config.sessionMinutes,notes:"Created from FitCheck's 8-week planner · Week "+week.number,exercises:exercises,plannerWeekIndex:weekIndex,plannerDayId:day.id};
-    openModal("Start "+day.title,workoutForm(workout),"ADAPTIVE WORKOUT PLANNER");const form=$("#workout-form");if(form){form.dataset.planWeek=String(weekIndex);form.dataset.planDay=day.id;}
+    startLiveWorkout(workout);
   }
   function skipPlannedWorkout(weekIndex,dayId) {
     const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId);if(!day)return;
@@ -719,10 +757,65 @@
     const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId);if(day){day.status="completed";day.completedWorkoutId=workoutId;}
   }
 
+  function startLiveWorkout(template) {
+    if(!template||!Array.isArray(template.exercises)||!template.exercises.length){toast("Choose a planned workout or saved routine with exercises first.");return;}
+    if(state.activeWorkout&&!confirm("Replace the workout currently in progress? Its completed sets will not be saved to workout history."))return;
+    const exercises=template.exercises.map(exercise=>{
+      const details=normaliseSets(exercise);
+      const fallbackCount=Math.max(1,Math.min(12,num(exercise.sets)||3));
+      const fallbackReps=Number(String(exercise.repRange||exercise.reps||"12").match(/\d+/)?.[0]||12);
+      const sets=(details.length?details:Array.from({length:fallbackCount},()=>({reps:fallbackReps,weight:num(exercise.load),rpe:0}))).map(set=>({reps:num(set.reps)||12,weight:num(set.weight),rpe:num(set.rpe),done:false}));
+      return {name:String(exercise.name||"Exercise").slice(0,70),sets};
+    });
+    state.activeWorkout={id:makeId(),name:String(template.name||"Training session"),muscle:template.muscle||"Full body",date:dateKey(),startedAt:Date.now(),notes:String(template.notes||""),plannerWeekIndex:template.plannerWeekIndex,plannerDayId:template.plannerDayId,exercises};
+    saveState();currentPage="workouts";render();window.scrollTo({top:0,behavior:"smooth"});toast("Live workout started. Complete each set as you train.");
+  }
+  function renderLiveWorkoutPanel() {
+    const live=state.activeWorkout;if(!live)return "";
+    const total=live.exercises.reduce((sum,exercise)=>sum+exercise.sets.length,0);
+    const done=live.exercises.reduce((sum,exercise)=>sum+exercise.sets.filter(set=>set.done).length,0);
+    const pct=total?Math.round(done/total*100):0;
+    const cards=live.exercises.map((exercise,exerciseIndex)=>"<article class='live-exercise-card'><div class='live-exercise-head'><strong>"+safe(exercise.name)+"</strong><button class='btn btn-ghost btn-small' data-action='remove-live-exercise' data-exercise-index='"+exerciseIndex+"'>Remove</button></div><div class='live-set-list'>"+exercise.sets.map((set,setIndex)=>"<div class='live-set-row "+(set.done?"is-done":"")+"'><span class='live-set-number'>"+(setIndex+1)+"</span><label>Reps<input type='number' min='1' max='200' value='"+safe(set.reps)+"' data-live-reps data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'></label><label>Load kg<input type='number' min='0' max='500' step='0.5' value='"+safe(set.weight)+"' data-live-weight data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'></label><button class='btn "+(set.done?"btn-secondary":"btn-primary")+" btn-small' data-action='toggle-live-set' data-exercise-index='"+exerciseIndex+"' data-set-index='"+setIndex+"'>"+(set.done?"✓ Done":"Complete")+"</button></div>").join("")+"<button class='inline-link live-add-set' data-action='add-live-set' data-exercise-index='"+exerciseIndex+"'>＋ Add set</button></div></article>").join("");
+    const elapsed=Math.max(0,Math.floor((Date.now()-num(live.startedAt))/1000));
+    return "<section class='panel live-workout-panel'><div class='live-workout-top'><div><span class='eyebrow'>LIVE WORKOUT · IN PROGRESS</span><h2>"+safe(live.name)+"</h2><p>"+safe(live.muscle)+" · Started "+new Date(live.startedAt).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+"</p></div><div class='live-workout-clock' id='live-workout-clock'>"+formatClock(elapsed)+"</div></div><div class='live-progress-line'><div><span>"+done+" of "+total+" sets complete</span><strong>"+pct+"%</strong></div><div class='progress-track'><div class='progress-fill' style='width:"+pct+"%'></div></div></div><div class='live-exercise-list'>"+cards+"</div><div class='live-workout-actions'><button class='btn btn-secondary btn-small' data-action='add-live-exercise'>＋ Add exercise</button><button class='btn btn-ghost btn-small' data-action='discard-live-workout'>Discard</button><button class='btn btn-primary' data-action='finish-live-workout'>Finish workout</button></div><p class='small-note'>Your session is saved locally while in progress. Only sets marked Done are included when you finish.</p></section>";
+  }
+  function toggleLiveSet(exerciseIndex,setIndex) {
+    const live=state.activeWorkout,exercise=live&&live.exercises[exerciseIndex],set=exercise&&exercise.sets[setIndex];if(!set)return;
+    set.done=!set.done;
+    if(set.done){restPreset=90;restRemaining=90;if(restInterval!==null)stopRestTimer();startRestTimer();}
+    saveState();render();
+  }
+  function finishLiveWorkout() {
+    const live=state.activeWorkout;if(!live)return;
+    const exercises=live.exercises.map(exercise=>{
+      const sets=exercise.sets.filter(set=>set.done).map(set=>({reps:num(set.reps),weight:num(set.weight),rpe:num(set.rpe)}));
+      return {name:exercise.name,sets:sets.length,reps:sets.map(set=>set.reps).join(" / "),load:sets.length?sets[sets.length-1].weight:0,setDetails:sets};
+    }).filter(exercise=>exercise.sets>0);
+    if(!exercises.length){toast("Complete at least one working set before finishing.");return;}
+    const duration=Math.max(1,Math.round((Date.now()-live.startedAt)/60000));
+    const workout={id:makeId(),createdAt:new Date().toISOString(),date:live.date||dateKey(),name:live.name,muscle:live.muscle,duration,notes:live.notes||"",exercises};
+    if(live.plannerDayId&&live.plannerWeekIndex!==undefined){workout.plannerWeekIndex=live.plannerWeekIndex;workout.plannerDayId=live.plannerDayId;if(state.workoutPlanner.activePlan)markPlannerDayComplete(num(live.plannerWeekIndex),live.plannerDayId,workout.id);}
+    state.workouts.push(workout);state.activeWorkout=null;
+    if(restInterval!==null)stopRestTimer();
+    saveState();render();toast("Workout saved. "+exercises.length+" exercises · "+duration+" min. Great work!");
+  }
+  function discardLiveWorkout() {
+    if(!state.activeWorkout)return;
+    if(!confirm("Discard this live workout? Completed sets in this session will not be added to your history."))return;
+    state.activeWorkout=null;if(restInterval!==null)stopRestTimer();saveState();render();toast("Live workout discarded.");
+  }
+  function renderLiveWorkoutMiniBar() {
+    const live=state.activeWorkout;if(!live)return "";
+    const done=live.exercises.reduce((sum,exercise)=>sum+exercise.sets.filter(set=>set.done).length,0);
+    const total=live.exercises.reduce((sum,exercise)=>sum+exercise.sets.length,0);
+    return "<button class='live-mini-bar' data-page='workouts'><span class='live-mini-dot'></span><span><strong>Workout in progress</strong><small>"+safe(live.name)+" · "+done+"/"+total+" sets</small></span><b>Resume ↗</b></button>";
+  }
+  function renderActiveWorkoutPanel() { return renderLiveWorkoutPanel(); }
+
   function renderWorkoutModePanel() {
     const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];
     const latestRoutine=state.routines[0];
-    return "<section class='panel workout-mode-panel'><div class='workout-mode-copy'><span class='eyebrow'>SMART WORKOUT MODE</span><h2>Ready for your next session?</h2><p>"+(last?"Last session: "+safe(last.name)+" · "+prettyDate(last.date)+" · "+(last.exercises||[]).length+" exercises. Reuse the session and adjust your working sets.":"Start with a blank session or create a reusable routine.")+"</p><div class='workout-mode-actions'><button class='btn btn-primary btn-small' data-action='start-quick-workout'>Start workout ↗</button>"+(last?"<button class='btn btn-secondary btn-small' data-action='repeat-last-workout'>Repeat last session</button>":"")+(latestRoutine?"<button class='btn btn-ghost btn-small' data-action='start-routine' data-id='"+safe(latestRoutine.id)+"'>Start "+safe(latestRoutine.name)+"</button>":"")+"</div></div><div class='workout-mode-stat'><strong>"+(last?(last.exercises||[]).length:0)+"</strong><span>exercises last time</span><small>Previous set performance appears when you log again.</small></div></section>";
+    return "<section class='panel workout-mode-panel'><div class='workout-mode-copy'><span class='eyebrow'>SMART WORKOUT MODE</span><h2>Ready for your next session?</h2><p>"+(last?"Last session: "+safe(last.name)+" · "+prettyDate(last.date)+" · "+(last.exercises||[]).length+" exercises. Reuse the session and adjust your working sets.":"Start with a blank session or create a reusable routine.")+"</p><div class='workout-mode-actions'>"+(last?"<button class='btn btn-primary btn-small' data-action='start-last-live'>Start live session ↗</button>":"")+(latestRoutine?"<button class='btn btn-primary btn-small' data-action='start-routine' data-id='"+safe(latestRoutine.id)+"'>Start "+safe(latestRoutine.name)+" live</button>":"")+(last?"<button class='btn btn-secondary btn-small' data-action='repeat-last-workout'>Edit last session</button>":"")+"<button class='btn btn-ghost btn-small' data-action='start-quick-workout'>Quick log</button></div></div><div class='workout-mode-stat'><strong>"+(last?(last.exercises||[]).length:0)+"</strong><span>exercises last time</span><small>Previous set performance appears when you log again.</small></div></section>";
   }
 
   function renderWorkouts() {
@@ -730,7 +823,7 @@
     const minutes=state.workouts.reduce((sum,workout)=>sum+num(workout.duration),0);
     const editing=editingRoutineId?state.routines.find(item=>item.id===editingRoutineId):null;
     return "<div class='page-heading'><div><span class='eyebrow'>SHOW UP. PUT IN THE WORK.</span><h1>Workout studio</h1><p>Plan training days, log each working set and keep your strength moving.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-workout'>＋ Quick log</button></div></div>"+
-      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+
+      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Saved routines",state.routines.length,"plans","Reusable training days","✳")+"</div>"+renderActiveWorkoutPanel()+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+
       "<section class='panel progression-panel'><div class='panel-head'><div><span class='eyebrow'>SMART STRENGTH REVIEW</span><h2>Progressive overload tracker</h2><div class='panel-sub'>Compare your two latest logged sessions for each exercise using reps × load.</div></div><span class='tag'>TREND</span></div>"+renderProgressiveOverload()+"</section>"+
       "<section class='panel routine-studio-panel'><div class='panel-head'><div><span class='eyebrow'>PLAN · SAVE · REPEAT</span><h2>Routine studio</h2><div class='panel-sub'>Build a routine once and load it into your workout when you train.</div></div><span class='tag'>PERSONAL PLAN BUILDER</span></div><div class='routine-studio-grid'><div class='routine-builder-column'>"+routineBuilder(editing)+"</div><aside class='routine-saved-column'><div class='saved-routine-heading'><div><h3>Saved routines</h3><p>"+state.routines.length+" training day(s) ready</p></div><span class='saved-count'>"+state.routines.length+"</span></div>"+renderSavedRoutines()+"</aside></div></section>"+
       "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section></div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
@@ -740,7 +833,12 @@
   function foodCard(food) {
     const detail = "Fibre " + round(food.fiber) + "g · Ca " + round(food.calcium) + "mg · Iron " + round(food.iron) + "mg · K " + round(food.potassium) + "mg";
     const source = food.sourceUrl ? "<small class='food-source'><a href='"+safe(food.sourceUrl)+"' target='_blank' rel='noopener'>USDA FoodData Central ↗</a></small>" : "<small class='food-source'>FitCheck reference estimate</small>";
-    return "<article class='food-card' data-food-card data-group='"+safe(food.group||"Other")+"' data-search='"+safe((food.name+" "+(food.group||"")).toLowerCase())+"'><div class='food-emoji'>"+safe(food.emoji||"🍽️")+"</div><div class='food-card-main'><strong>"+safe(food.name)+"</strong><span>"+safe(food.serving||"1 serving")+" · "+safe(food.group||"Food")+"</span><small>"+safe(detail)+"</small>"+source+"</div><div class='food-card-macros'><b>"+food.calories+" kcal</b><small>P "+food.protein+"g · C "+food.carbs+"g · F "+food.fat+"g</small><small>Vit C "+round(food.vitaminC)+"mg · B12 "+round(food.vitaminB12)+"µg</small></div><button class='btn btn-secondary btn-small' data-action='add-food' data-id='"+safe(food.id)+"'>＋ Add</button></article>";
+    const favourite=(state.favoriteFoods||[]).includes(food.id);
+    return "<article class='food-card' data-food-card data-group='"+safe(food.group||"Other")+"' data-search='"+safe((food.name+" "+(food.group||"")).toLowerCase())+"'><div class='food-emoji'>"+safe(food.emoji||"🍽️")+"</div><div class='food-card-main'><strong>"+safe(food.name)+"</strong><span>"+safe(food.serving||"1 serving")+" · "+safe(food.group||"Food")+"</span><small>"+safe(detail)+"</small>"+source+"</div><div class='food-card-macros'><b>"+food.calories+" kcal</b><small>P "+food.protein+"g · C "+food.carbs+"g · F "+food.fat+"g</small><small>Vit C "+round(food.vitaminC)+"mg · B12 "+round(food.vitaminB12)+"µg</small></div><div class='food-card-actions'><button class='icon-button food-favorite "+(favourite?"is-favourite":"")+"' data-action='toggle-food-favorite' data-id='"+safe(food.id)+"' aria-label='"+(favourite?"Remove from favourites":"Add to favourites")+"' aria-pressed='"+String(favourite)+"'>"+(favourite?"★":"☆")+"</button><button class='btn btn-secondary btn-small' data-action='add-food' data-id='"+safe(food.id)+"'>＋ Add</button></div></article>";
+  }
+  function foodQuickCard(food) {
+    const favourite=(state.favoriteFoods||[]).includes(food.id);
+    return "<article class='food-quick-card'><span class='food-quick-emoji'>"+safe(food.emoji||"🍽️")+"</span><span class='food-quick-copy'><strong>"+safe(food.name)+"</strong><small>"+Math.round(num(food.calories))+" kcal · P "+round(food.protein)+" g</small></span><button class='icon-button food-favorite "+(favourite?"is-favourite":"")+"' data-action='toggle-food-favorite' data-id='"+safe(food.id)+"' aria-label='Toggle favourite'>"+(favourite?"★":"☆")+"</button><button class='btn btn-secondary btn-small' data-action='add-food' data-id='"+safe(food.id)+"'>＋ Add</button></article>";
   }
   function applyFoodFilters() {
     const query=($("#food-search")?.value||"").trim().toLowerCase();
@@ -784,6 +882,12 @@
     const meals=todayMeals(),totals=nutritionTotals(meals),targets=state.targets,dates=[...new Set(state.meals.map(x=>x.date))].sort().reverse().slice(0,7);
     const foods=FOOD_LIBRARY.concat(state.customFoods);
     const categories=[...new Set(foods.map(food=>food.group||"Other"))].sort((a,b)=>a.localeCompare(b));
+    const favouriteItems=(state.favoriteFoods||[]).map(id=>foods.find(food=>food.id===id)).filter(Boolean).slice(0,8);
+    const recentItems=[...new Map(state.meals.slice().sort((a,b)=>String(b.createdAt||b.date+" "+(b.time||"")).localeCompare(String(a.createdAt||a.date+" "+(a.time||"")))).map(meal=>{
+      const food=foods.find(item=>item.id===meal.foodId)||foods.find(item=>item.name.toLowerCase()===String(meal.name||"").toLowerCase());
+      return food?[food.id,food]:null;
+    }).filter(Boolean))].map(entry=>entry[1]).filter(food=>!favouriteItems.some(item=>item.id===food.id)).slice(0,6);
+    const quickFoodSection=(title,items)=>items.length?"<section class='food-quick-section'><div class='food-quick-heading'><strong>"+title+"</strong><span>"+items.length+"</span></div><div class='food-quick-list'>"+items.map(foodQuickCard).join("")+"</div></section>":"";
     const foodSections=categories.map((category,index)=>{
       const items=foods.filter(food=>(food.group||"Other")===category);
       return "<details class='food-category-section' data-food-section='"+safe(category)+"' "+(index===0?"open":"")+"><summary class='food-category-heading'><span class='food-category-name'>"+safe(category)+"</span><span class='food-category-count'>"+items.length+" foods</span><span class='food-category-chevron' aria-hidden='true'>⌄</span></summary><div class='food-category-grid'>"+items.map(foodCard).join("")+"</div></details>";
@@ -791,7 +895,7 @@
     return "<div class='page-heading'><div><span class='eyebrow'>NUTRITION</span><h1>Food & nutrition</h1><p>Log meals and keep track of your daily intake.</p></div><div class='heading-actions'><button class='btn btn-primary' data-action='add-meal'>＋ Custom meal</button></div></div>"+
       "<div class='grid stats-grid'>"+statCard("Calories",Math.round(totals.calories),"kcal","Target: "+targets.calories+" kcal","◉")+statCard("Protein",round(totals.protein),"g","Target: "+targets.protein+" g","✳")+statCard("Carbohydrates",round(totals.carbs),"g","Target: "+targets.carbs+" g","⌁")+statCard("Fat",round(totals.fat),"g","Target: "+targets.fat+" g","◍")+"</div>"+
       "<section class='panel food-library-panel'><div class='panel-head'><div><h2>Food library</h2><div class='panel-sub'>"+foods.length+" foods available. Search by food name or filter by category.</div></div><button class='btn btn-secondary btn-small' data-action='add-custom-food'>＋ Custom food</button></div>"+
-      "<div class='food-library-controls'><input class='search-input' id='food-search' type='search' placeholder='Search roti, rice, paneer, eggs, milk...' autocomplete='off'><select class='search-input food-category-filter' id='food-category-filter' aria-label='Filter foods by category'><option value=''>All categories</option>"+categories.map(category=>"<option value='"+safe(category)+"'>"+safe(category)+"</option>").join("")+"</select></div><small class='food-result-count' id='food-result-count'>Showing "+foods.length+" of "+foods.length+" foods</small><div class='food-library-sections' id='food-library-grid'>"+foodSections+"</div></section><p class='nutrition-source-note'>Nutrition references include <a href='https://fdc.nal.usda.gov/' target='_blank' rel='noopener'>USDA FoodData Central</a>, <a href='https://www.nin.res.in/ebooks/IFCT2017.pdf' target='_blank' rel='noopener'>ICMR–NIN Indian Food Composition Tables</a> and the <a href='https://www.anuvaad.org.in/indian-nutrient-databank/' target='_blank' rel='noopener'>Indian Nutrient Databank</a>. USDA entries link to their source record and use the stated household serving where available; other values are FitCheck reference estimates. Actual recipes, brands and portions vary.</p>"+
+      "<div class='food-library-controls'><input class='search-input' id='food-search' type='search' placeholder='Search roti, rice, paneer, eggs, milk...' autocomplete='off'><select class='search-input food-category-filter' id='food-category-filter' aria-label='Filter foods by category'><option value=''>All categories</option>"+categories.map(category=>"<option value='"+safe(category)+"'>"+safe(category)+"</option>").join("")+"</select></div>"+quickFoodSection("Favourites",favouriteItems)+quickFoodSection("Recently logged",recentItems)+"<small class='food-result-count' id='food-result-count'>Showing "+foods.length+" of "+foods.length+" foods</small><div class='food-library-sections' id='food-library-grid'>"+foodSections+"</div></section><p class='nutrition-source-note'>Nutrition references include <a href='https://fdc.nal.usda.gov/' target='_blank' rel='noopener'>USDA FoodData Central</a>, <a href='https://www.nin.res.in/ebooks/IFCT2017.pdf' target='_blank' rel='noopener'>ICMR–NIN Indian Food Composition Tables</a> and the <a href='https://www.anuvaad.org.in/indian-nutrient-databank/' target='_blank' rel='noopener'>Indian Nutrient Databank</a>. USDA entries link to their source record and use the stated household serving where available; other values are FitCheck reference estimates. Actual recipes, brands and portions vary.</p>"+
       "<div class='grid nutrition-two-col'><section class='panel'><div class='panel-head'><div><h2>Today's food diary</h2><div class='panel-sub'>"+prettyDate(dateKey(),{weekday:"long",day:"numeric",month:"long"})+" · "+meals.length+" entries</div></div><span class='tag'>TODAY</span></div>"+renderMealItems(meals,true)+"</section>"+
       "<section class='panel'><div class='panel-head'><div><h2>Macro targets</h2><div class='panel-sub'>Today's progress</div></div><button class='inline-link' data-page='settings'>Edit targets →</button></div><div class='macro-list'>"+macroRow("Calories",totals.calories,targets.calories,"","kcal")+macroRow("Protein",totals.protein,targets.protein,"","g")+macroRow("Carbs",totals.carbs,targets.carbs,"carbs","g")+macroRow("Fat",totals.fat,targets.fat,"fat","g")+"</div></section></div>"+
       "<section class='panel'><div class='panel-head'><div><h2>Saved meals</h2><div class='panel-sub'>One-tap logging for meals you often repeat</div></div></div>"+(state.savedMeals.length?"<div class='saved-meal-list'>"+state.savedMeals.map(savedMealCard).join("")+"</div>":emptyState("✳","No saved meals yet","Tick 'Save as quick meal' when adding a meal to keep it here."))+"</section>"+
@@ -888,11 +992,20 @@
     const activeWorkoutDays=new Set(recentWorkouts.map(item=>item.date)).size;
     const weightPoints=state.weighIns.filter(item=>item.date>=cutoffKey&&item.date<=dateKey()).sort((a,b)=>a.date.localeCompare(b.date));
     const weightChange=weightPoints.length>1?round(weightPoints[weightPoints.length-1].weight-weightPoints[0].weight):null;
+    const muscleTotals={};
+    recentWorkouts.forEach(workout=>{
+      const muscle=String(workout.muscle||"Other");
+      muscleTotals[muscle]=(muscleTotals[muscle]||0)+workoutVolume(workout);
+    });
+    const muscleRows=Object.entries(muscleTotals).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    const maxMuscleVolume=Math.max(1,...muscleRows.map(row=>row[1]));
+    const muscleMarkup=muscleRows.length?"<div class='muscle-volume-list'>"+muscleRows.map(([name,value])=>"<div class='muscle-volume-row'><div><strong>"+safe(name)+"</strong><span>"+Math.round(value).toLocaleString("en-IN")+" kg</span></div><div class='progress-track'><i style='width:"+(value/maxMuscleVolume*100)+"%'></i></div></div>").join("")+"</div>":"<p class='small-note'>Log workouts with muscle focus to see training distribution.</p>";
+    const prMarkup=bestExerciseRecords().slice(0,5).map(item=>"<div class='strength-pr-row'><strong>"+safe(item.name)+"</strong><span>"+round(item.weight)+" kg × "+item.reps+" reps</span><small>"+prettyDate(item.date)+"</small></div>").join("")||"<p class='small-note'>Personal records appear after logging working sets.</p>";
     return "<section class='panel advanced-analytics-panel'><div class='panel-head'><div><span class='eyebrow'>TRENDS, NOT GUESSES</span><h2>Advanced analytics</h2><div class='panel-sub'>Seven-day daily trends, plus 30-day consistency and training totals.</div></div><span class='tag'>7D · 30D</span></div>"+
       "<div class='analytics-summary-grid'><div><strong>"+recentWorkouts.length+"</strong><span>sessions · 30 days</span></div><div><strong>"+activeWorkoutDays+"/30</strong><span>active training days</span></div><div><strong>"+Math.round(volume).toLocaleString("en-IN")+" kg</strong><span>training volume · 30 days</span></div><div><strong>"+proteinGoalDays+"/"+nutritionDays.length+"</strong><span>protein target days</span></div></div>"+
       "<div class='analytics-charts-grid'>"+barGroup("Calories","calories","kcal","calorie")+barGroup("Protein","protein","g","protein")+barGroup("Water","water","L","water")+barGroup("Training","workouts","sessions","workout")+"</div>"+
       "<div class='analytics-detail-strip'><span>Working sets <strong>"+recentSets+"</strong></span><span>Water goal <strong>"+waterGoalDays+"/7 days</strong></span><span>Weight change <strong>"+(weightChange===null?"Need 2 weigh-ins":(weightChange>0?"+":"")+weightChange+" "+safe(state.profile.unit))+"</strong></span></div>"+
-      "<p class='small-note'>Training volume is an estimate from logged reps × load. Protein-goal consistency uses logged nutrition days only. Weight change compares the first and latest weigh-in within this 30-day window; it is not a body-fat measurement.</p></section>";
+      "<div class='analytics-focus-grid'><section><div class='analytics-focus-heading'><strong>Training volume by muscle</strong><span>Last 30 days</span></div>"+muscleMarkup+"</section><section><div class='analytics-focus-heading'><strong>Strength leaders</strong><span>Best logged set</span></div>"+prMarkup+"</section></div><p class='small-note'>Training volume is an estimate from logged reps × load. Protein-goal consistency uses logged nutrition days only. Weight change is not a body-fat measurement.</p></section>";
   }
   function renderProgress() {
     const weights=state.weighIns.slice().sort((a,b)=>a.date.localeCompare(b.date)),latest=weights[weights.length-1],previous=weights.length>1?weights[weights.length-2]:null;
@@ -968,6 +1081,15 @@
       "<section class='panel'><div class='panel-head'><div><h2>About FitCheck</h2></div></div><p class='small-note'>FitCheck is a personal tracking tool, not medical advice. Food library values are estimates. Use food labels for accuracy and consult a qualified professional for individualized targets.</p><p class='small-note'>Without Google sync, data stays in this browser. Connect the same Google account on each device for cloud sync; export a backup before clearing site data.</p></section></div></div>";
   }
 
+  function updateConnectionState() {
+    const node=$("#connection-state");if(!node)return;
+    const online=navigator.onLine!==false;
+    node.textContent=online?"Online":"Offline";
+    node.dataset.state=online?"online":"offline";
+    node.title=online?"Internet connection available":"Offline mode · local tracking remains available";
+  }
+  window.addEventListener("online",()=>{updateConnectionState();toast("Back online. FitCheck will sync when your Google account is connected.");});
+  window.addEventListener("offline",()=>{updateConnectionState();toast("You're offline. Local tracking is still available.");});
   function render() {
     const labels={dashboard:"Overview",workouts:"Workouts",nutrition:"Nutrition",progress:"Progress",habits:"Habits",reminders:"Reminders",settings:"Settings",ai:"AI Coach"};
     if(!labels[currentPage])currentPage="dashboard";
@@ -982,7 +1104,8 @@
     const themeButton=$("#theme-toggle");
     if(themeButton){themeButton.textContent=state.theme==="dark"?"☼":"☾";themeButton.title=state.theme==="dark"?"Switch to light theme":"Switch to dark theme";}
     const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,habits:renderHabits,reminders:renderReminders,settings:renderSettings,ai:()=>window.FitCheckAI?.renderPage?.() || "<section class='panel'>AI Coach is loading. Please try again.</section>"};
-    $("#view-root").innerHTML=views[currentPage]();
+    $("#view-root").innerHTML=(currentPage!=="workouts"?renderLiveWorkoutMiniBar():"")+views[currentPage]();
+    updateConnectionState();
     if(currentPage==="settings" && window.FitCheckCloud && window.FitCheckCloud.refreshStatus) window.FitCheckCloud.refreshStatus();
   }
 
@@ -1004,11 +1127,11 @@
     const v=formValues(form),q=Math.max(0.1,num(v.quantity)||1),p=num(v.protein)*q,c=num(v.carbs)*q,f=num(v.fat)*q;
     const calories=v.calories===""?(p*4+c*4+f*9):num(v.calories)*q;
     const micronutrients=["fiber","sugar","calcium","iron","potassium","vitaminA","vitaminC","vitaminD","vitaminB12"].reduce((out,key)=>{out[key]=round(num(v[key])*q);return out;},{});
-    const item={id:makeId(),date:v.date||dateKey(),time:v.time,name:v.name.trim(),category:v.category,calories:round(calories),protein:round(p),carbs:round(c),fat:round(f),...micronutrients};
+    const item={id:makeId(),foodId:form.dataset.foodId||"",date:v.date||dateKey(),time:v.time,name:v.name.trim(),category:v.category,calories:round(calories),protein:round(p),carbs:round(c),fat:round(f),...micronutrients};
     state.meals.push(item);
     if(form.dataset.plannedId)state.plannedMeals=state.plannedMeals.filter(p=>p.id!==form.dataset.plannedId);
     if(v.savePreset==="yes"&&!state.savedMeals.some(x=>x.name.toLowerCase()===item.name.toLowerCase())){
-      state.savedMeals.push({id:makeId(),name:item.name,category:item.category,calories:item.calories,protein:item.protein,carbs:item.carbs,fat:item.fat,...micronutrients});
+      state.savedMeals.push({id:makeId(),foodId:item.foodId,name:item.name,category:item.category,calories:item.calories,protein:item.protein,carbs:item.carbs,fat:item.fat,...micronutrients});
     }
     saveState();closeModal();render();toast("Food entry saved.");
   }
@@ -1120,7 +1243,7 @@
   function openFood(id) {const food=foodItem(id);if(food)openModal("Add "+food.name,mealForm(food),"FOOD LIBRARY");}
   function useSavedMeal(id) {
     const p=state.savedMeals.find(x=>x.id===id);if(!p)return;
-    state.meals.push({id:makeId(),date:dateKey(),time:"",name:p.name,category:p.category||"Snack",calories:p.calories,protein:p.protein,carbs:p.carbs,fat:p.fat,fiber:num(p.fiber),sugar:num(p.sugar),calcium:num(p.calcium),iron:num(p.iron),potassium:num(p.potassium),vitaminA:num(p.vitaminA),vitaminC:num(p.vitaminC),vitaminD:num(p.vitaminD),vitaminB12:num(p.vitaminB12)});
+    state.meals.push({id:makeId(),foodId:p.foodId||"",date:dateKey(),time:"",name:p.name,category:p.category||"Snack",calories:p.calories,protein:p.protein,carbs:p.carbs,fat:p.fat,fiber:num(p.fiber),sugar:num(p.sugar),calcium:num(p.calcium),iron:num(p.iron),potassium:num(p.potassium),vitaminA:num(p.vitaminA),vitaminC:num(p.vitaminC),vitaminD:num(p.vitaminD),vitaminB12:num(p.vitaminB12)});
     saveState();render();toast(p.name+" added to today's diary.");
   }
   function saveCustomFood(form) {const v=formValues(form);state.customFoods.push({id:makeId(),name:v.name.trim(),serving:v.serving||"1 serving",calories:num(v.calories),protein:num(v.protein),carbs:num(v.carbs),fat:num(v.fat)});saveState();closeModal();render();toast("Custom food saved.");}
@@ -1207,6 +1330,15 @@
     if(action==="choose-planner-replacement")choosePlannerReplacement(button);
     if(action==="mark-planner-equipment-unavailable")markPlannerEquipmentUnavailable(button.dataset.equipment);
     if(action==="start-planned-workout")startPlannedWorkout(num(button.dataset.weekIndex),button.dataset.dayId);
+    if(action==="reschedule-missed-workouts")rescheduleMissedWorkouts();
+    if(action==="start-last-live"){const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];if(last)startLiveWorkout({...last,id:"",date:dateKey(),createdAt:""});}
+    if(action==="toggle-live-set")toggleLiveSet(num(button.dataset.exerciseIndex),num(button.dataset.setIndex));
+    if(action==="finish-live-workout")finishLiveWorkout();
+    if(action==="discard-live-workout")discardLiveWorkout();
+    if(action==="add-live-exercise"){if(state.activeWorkout){state.activeWorkout.exercises.push({name:"New exercise",sets:[{reps:12,weight:0,rpe:0,done:false}]});saveState();render();}}
+    if(action==="remove-live-exercise"){if(state.activeWorkout&&state.activeWorkout.exercises.length>1){state.activeWorkout.exercises.splice(num(button.dataset.exerciseIndex),1);saveState();render();}else toast("Keep at least one exercise in your session.");}
+    if(action==="add-live-set"){const exercise=state.activeWorkout?.exercises[num(button.dataset.exerciseIndex)];if(exercise){const previous=exercise.sets[exercise.sets.length-1]||{reps:12,weight:0};exercise.sets.push({reps:previous.reps,weight:previous.weight,rpe:0,done:false});saveState();render();}}
+    if(action==="toggle-food-favorite"){const foods=state.favoriteFoods||(state.favoriteFoods=[]);const index=foods.indexOf(id);if(index>=0)foods.splice(index,1);else foods.unshift(id);saveState();render();toast(index>=0?"Removed from favourites.":"Added to favourites.");}
     if(action==="skip-planned-workout")skipPlannedWorkout(num(button.dataset.weekIndex),button.dataset.dayId);
     if(action==="start-quick-workout")openModal("Start a workout",workoutForm({id:"",name:"Training session",muscle:"Full body",date:dateKey(),duration:45,notes:"",exercises:[]}),"SMART WORKOUT MODE");
     if(action==="repeat-last-workout"){const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];if(last)openModal("Repeat "+last.name,workoutForm({...last,id:"",date:dateKey(),createdAt:""}),"SMART WORKOUT MODE");else toast("Log a workout first.");}
@@ -1230,7 +1362,7 @@
     if(action==="edit-routine"){editingRoutineId=id;render();$("#routine-form").scrollIntoView({behavior:"smooth",block:"start"});}
     if(action==="cancel-routine-edit"){editingRoutineId=null;render();}
     if(action==="delete-routine"){if(confirm("Delete this saved routine? Completed workout history stays untouched.")){state.routines=state.routines.filter(x=>x.id!==id);if(editingRoutineId===id)editingRoutineId=null;saveState();render();toast("Routine deleted.");}}
-    if(action==="start-routine"){const r=state.routines.find(x=>x.id===id);if(r)openModal("Start "+r.name,workoutForm({name:r.name,muscle:r.muscle,date:dateKey(),duration:60,notes:r.notes,exercises:r.exercises}));}
+    if(action==="start-routine"){const r=state.routines.find(x=>x.id===id);if(r)startLiveWorkout({name:r.name,muscle:r.muscle,date:dateKey(),duration:60,notes:r.notes,exercises:r.exercises});}
     if(action==="edit-workout"){const w=state.workouts.find(x=>x.id===id);if(w)openModal("Edit workout",workoutForm(w),"UPDATE YOUR SESSION");}
     if(action==="delete-workout"){state.workouts=state.workouts.filter(x=>x.id!==id);const plan=state.workoutPlanner.activePlan;if(plan)plan.weeks.forEach(week=>week.days.forEach(day=>{if(day.completedWorkoutId===id){day.status="planned";day.completedWorkoutId="";}}));saveState();render();toast("Workout removed.");}
     if(action==="delete-meal"){state.meals=state.meals.filter(x=>x.id!==id);saveState();render();toast("Meal removed.");}
@@ -1487,5 +1619,6 @@
     }
   };
   render();checkReminders();window.setInterval(checkReminders,15000);
+  window.setInterval(()=>{const clock=$("#live-workout-clock");if(clock&&state.activeWorkout)clock.textContent=formatClock(Math.max(0,Math.floor((Date.now()-num(state.activeWorkout.startedAt))/1000)));},1000);
   window.setInterval(()=>{coachNoteIndex=(coachNoteIndex+1)%COACH_NOTES.length;const note=COACH_NOTES[coachNoteIndex];const title=$("#coach-note-title"),copy=$("#coach-note-text"),count=$("#coach-note-count");if(title&&copy){title.textContent=note.title;copy.textContent=note.text;if(count)count.textContent="NOTE "+String(coachNoteIndex+1).padStart(2,"0");}},5500);
 })();
