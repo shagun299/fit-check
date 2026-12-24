@@ -8,13 +8,11 @@
   <title>FitCheck | Your fitness, in focus</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="minimal.css">
 </head>
 <body>
+  <a class="skip-link" href="#view-root">Skip to content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-head">
@@ -26,20 +24,20 @@
       </div>
       <div class="side-label">WORKSPACE</div>
       <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-link active" data-page="dashboard"><span class="nav-icon">◫</span><span>Overview</span></button>
-        <button class="nav-link" data-page="workouts"><span class="nav-icon">↗</span><span>Workouts</span></button>
-        <button class="nav-link" data-page="nutrition"><span class="nav-icon">◉</span><span>Nutrition</span></button>
-        <button class="nav-link" data-page="ai"><span class="nav-icon">✳</span><span>AI Coach</span></button>
-        <button class="nav-link" data-page="progress"><span class="nav-icon">⌁</span><span>Progress</span></button>
-        <button class="nav-link" data-page="habits"><span class="nav-icon">✓</span><span>Habits</span></button>
-        <button class="nav-link" data-page="reminders"><span class="nav-icon">◷</span><span>Reminders</span></button>
+        <button class="nav-link active" data-page="dashboard"><span class="nav-icon" aria-hidden="true">◫</span><span>Overview</span></button>
+        <button class="nav-link" data-page="workouts"><span class="nav-icon" aria-hidden="true">↗</span><span>Workouts</span></button>
+        <button class="nav-link" data-page="nutrition"><span class="nav-icon" aria-hidden="true">◉</span><span>Nutrition</span></button>
+        <button class="nav-link" data-page="ai"><span class="nav-icon" aria-hidden="true">✳</span><span>AI Coach</span></button>
+        <button class="nav-link" data-page="progress"><span class="nav-icon" aria-hidden="true">⌁</span><span>Progress</span></button>
+        <button class="nav-link" data-page="habits"><span class="nav-icon" aria-hidden="true">✓</span><span>Habits</span></button>
+        <button class="nav-link" data-page="reminders"><span class="nav-icon" aria-hidden="true">◷</span><span>Reminders</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="privacy-card">
           <span class="privacy-icon">⌑</span>
           <div><strong>Your data stays yours</strong><p>Private Google sync, when connected.</p></div>
         </div>
-        <button class="nav-link settings-link" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+        <button class="nav-link settings-link" data-page="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button>
         <div class="profile-mini">
           <div class="avatar" id="avatar-initial">F</div>
           <div class="profile-mini-copy"><strong id="profile-name-mini">Your profile</strong><span>Personal space</span></div>
@@ -59,14 +57,14 @@
           <button class="top-avatar" data-page="settings" id="top-avatar" aria-label="Open settings">F</button>
         </div>
       </header>
-      <section class="page-content" id="view-root" aria-live="polite"></section>
+      <section class="page-content" id="view-root" aria-live="polite" tabindex="-1"></section>
       <footer class="footer"><span>FITCHECK <b>•</b> YOUR PERSONAL FITNESS SPACE</span><span>Built for consistency, not perfection.</span><span>Exercise data by <a href="https://repdb.co" target="_blank" rel="nofollow noopener">RepDB (repdb.co)</a></span></footer>
     </main>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile navigation"><button data-page="dashboard"><span>◫</span>Home</button><button data-page="workouts"><span>↗</span>Train</button><button data-page="nutrition"><span>◉</span>Food</button><button data-page="progress"><span>⌁</span>Progress</button><button data-page="habits"><span>✓</span>Habits</button><button data-page="reminders"><span>◷</span>Remind</button></nav>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><button data-page="dashboard"><span aria-hidden="true">◫</span>Home</button><button data-page="workouts"><span aria-hidden="true">↗</span>Train</button><button data-page="nutrition"><span aria-hidden="true">◉</span>Food</button><button data-page="progress"><span aria-hidden="true">⌁</span>Progress</button><button data-page="habits"><span aria-hidden="true">✓</span>Habits</button><button data-page="reminders"><span aria-hidden="true">◷</span>Remind</button></nav>
 
   <div class="modal-backdrop" id="modal-backdrop" hidden>
-    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
       <div class="modal-head"><div><span class="eyebrow" id="modal-eyebrow">QUICK ADD</span><h2 id="modal-title">Add entry</h2></div><button class="icon-button close-modal" id="modal-close" aria-label="Close">×</button></div>
       <div id="modal-body"></div>
     </section>
