@@ -854,6 +854,7 @@
       card.hidden=!(matchText&&matchCategory);
       if(!card.hidden)visible++;
     });
+    $$(".food-quick-section").forEach(section=>{section.hidden=Boolean(query||category);});
     const sections=$$("[data-food-section]");
     let visibleSections=0;
     sections.forEach((section,index)=>{
