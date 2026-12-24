@@ -1971,3 +1971,132 @@ h1,h2,h3,h4{font-family:var(--font-display);letter-spacing:-.035em}
   .profile-mini-copy{display:flex;flex-direction:column}
   .mini-edit,.sidebar-close{display:grid}
 }
+
+
+/* ROUTINE BUILDER REFINEMENT · stop field overflow and simplify exercise cards */
+#view-root .routine-exercise-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+#view-root .routine-exercise-card{
+  display:grid;
+  gap:10px;
+  min-width:0;
+  overflow:hidden;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:var(--panel-2);
+  box-shadow:none;
+  transition:border-color .16s ease,background .16s ease;
+}
+#view-root .routine-exercise-card:has(.routine-check:checked){
+  border-color:color-mix(in srgb,var(--lime) 55%,var(--line));
+  background:color-mix(in srgb,var(--lime) 7%,var(--panel));
+}
+#view-root .routine-exercise-top{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+}
+#view-root .routine-exercise-top input{
+  width:17px;height:17px;min-width:17px;
+  margin:0;accent-color:var(--lime);
+}
+#view-root .routine-exercise-top span{
+  min-width:0;
+  font-size:13px;
+  line-height:1.35;
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+#view-root .routine-exercise-top i{font-size:12px;color:var(--lime)}
+#view-root .routine-exercise-fields{
+  display:grid;
+  grid-template-columns:minmax(54px,.58fr) minmax(0,1.35fr) minmax(62px,.7fr);
+  gap:8px;
+  margin:0;
+  min-width:0;
+}
+#view-root .routine-exercise-fields label{
+  display:grid;
+  grid-template-rows:minmax(20px,auto) 38px;
+  align-content:start;
+  gap:5px;
+  min-width:0;
+  color:var(--muted);
+  font-size:10px;
+  line-height:1.2;
+  font-weight:650;
+  overflow-wrap:anywhere;
+}
+#view-root .routine-exercise-fields label:nth-child(2){font-size:9.5px}
+#view-root .routine-exercise-fields input{
+  display:block;
+  width:100%;min-width:0;height:38px;min-height:38px;
+  padding:7px 8px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--panel);
+  color:var(--text);
+  font:600 13px/1.2 var(--font-ui);
+  box-shadow:none;
+}
+#view-root .routine-exercise-fields input:disabled{opacity:.42}
+#view-root .routine-library-head{margin-top:16px;margin-bottom:9px;gap:9px}
+#view-root .routine-library-head strong{font-size:13px}
+#view-root .routine-library-head span:not(.tag){font-size:11px;line-height:1.35}
+#view-root .routine-builder-head h3{font-size:17px;line-height:1.25}
+#view-root .routine-builder-head p{font-size:12px;line-height:1.45}
+#view-root .routine-form-fields{margin-bottom:16px}
+#view-root .routine-notes-field{margin-top:14px}
+#view-root .routine-notes-field textarea{min-height:76px}
+#view-root .routine-custom-list{gap:8px;min-width:0}
+#view-root .routine-custom-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 48px 72px 58px 30px;
+  gap:6px;align-items:center;min-width:0;
+}
+#view-root .routine-custom-row input{
+  width:100%;min-width:0;height:38px;min-height:38px;
+  padding:7px 7px;border:1px solid var(--line);border-radius:9px;
+  background:var(--panel);color:var(--text);font:550 12px var(--font-ui);
+}
+#view-root .routine-form-footer{margin-top:12px;padding-top:12px;gap:9px}
+#view-root .routine-form-footer .small-note{font-size:11px;line-height:1.4}
+@media(max-width:720px){
+  #view-root .routine-studio-panel{padding:13px}
+  #view-root .routine-exercise-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+  #view-root .routine-exercise-card{grid-template-columns:minmax(0,1fr);gap:9px;padding:10px 11px;border-radius:12px}
+  #view-root .routine-exercise-top span{font-size:13px}
+  #view-root .routine-exercise-fields{
+    grid-template-columns:minmax(52px,.58fr) minmax(0,1.35fr) minmax(60px,.7fr);
+    gap:7px;
+  }
+  #view-root .routine-exercise-fields label{grid-template-rows:minmax(20px,auto) 36px;font-size:10px}
+  #view-root .routine-exercise-fields input{height:36px;min-height:36px;padding:6px 7px;font-size:13px}
+  #view-root .routine-custom-row{
+    grid-template-columns:minmax(0,1fr) 46px 68px 54px 28px;
+    gap:5px;
+  }
+  #view-root .routine-custom-row input{height:36px;min-height:36px;padding:6px 5px;font-size:11px}
+  #view-root .custom-head{align-items:center;margin-top:15px}
+}
+@media(max-width:390px){
+  #view-root .routine-exercise-card{padding:9px}
+  #view-root .routine-exercise-fields{grid-template-columns:minmax(48px,.55fr) minmax(0,1.3fr) minmax(54px,.65fr);gap:6px}
+  #view-root .routine-exercise-fields label{font-size:9px}
+  #view-root .routine-exercise-fields label:nth-child(2){font-size:8.5px}
+  #view-root .routine-exercise-fields input{padding:5px 6px;font-size:12px}
+  #view-root .routine-custom-row{grid-template-columns:minmax(0,1fr) 42px 60px 49px 26px;gap:4px}
+  #view-root .routine-custom-row input{padding:5px 4px;font-size:10px}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){
+  #view-root .routine-exercise-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-root .routine-exercise-card{padding:8px;gap:7px}
+  #view-root .routine-exercise-fields{grid-template-columns:minmax(48px,.55fr) minmax(0,1.35fr) minmax(56px,.65fr);gap:6px}
+  #view-root .routine-exercise-fields label{grid-template-rows:minmax(18px,auto) 32px;font-size:9px}
+  #view-root .routine-exercise-fields input{height:32px;min-height:32px;padding:5px 6px;font-size:11px}
+}
