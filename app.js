@@ -554,12 +554,12 @@
     const startUrl=baseUrl+startFile;
     const peakUrl=baseUrl+peakFile;
     const label=safe(exercise.name);
-    const timing="0;0.38;0.5;0.88;1";
+    const timing="0;0.22;0.5;0.72;1";
     const startLayer="<image class='planner-pose-start' href='"+startUrl+"' xlink:href='"+startUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='1'>"+
-      "<animate attributeName='opacity' values='1;1;0;0;1' keyTimes='"+timing+"' dur='3s' repeatCount='indefinite'/>"+
+      "<animate attributeName='opacity' values='1;1;0;0;1' keyTimes='"+timing+"' dur='1.8s' repeatCount='indefinite'/>"+
       "</image>";
     const peakLayer=isometricHold?"":"<image class='planner-pose-peak' href='"+peakUrl+"' xlink:href='"+peakUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='0'>"+
-      "<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='"+timing+"' dur='3s' repeatCount='indefinite'/>"+
+      "<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='"+timing+"' dur='1.8s' repeatCount='indefinite'/>"+
       "</image>";
     const holdCue=isometricHold?"<circle cx='165' cy='18' r='4' fill='none' stroke='#d4f77d' stroke-width='1.5'><animate attributeName='r' values='4;7;4' dur='2.4s' repeatCount='indefinite'/><animate attributeName='opacity' values='.9;.25;.9' dur='2.4s' repeatCount='indefinite'/></circle><text x='151' y='34' fill='#d4f77d' font-size='6' letter-spacing='.8'>HOLD</text>":"";
     return "<div class='planner-exercise-animation' aria-label='"+(isometricHold?"Isometric hold demonstration for ":"Animated start-to-peak movement for ")+label+"'>"+
