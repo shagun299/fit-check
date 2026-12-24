@@ -548,22 +548,25 @@
     if(!startFile) {
       return "<div class='planner-exercise-animation' aria-label='Exercise animation unavailable'><span>Animation unavailable</span></div>";
     }
-    const peakFile=startFile.replace(/-start\\.webp$/,"-peak.webp");
+    const isometricHold=startFile.endsWith("-main.webp");
+    const peakFile=isometricHold?startFile:startFile.replace("-start.webp","-peak.webp");
     const baseUrl="https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/";
     const startUrl=baseUrl+startFile;
     const peakUrl=baseUrl+peakFile;
     const label=safe(exercise.name);
-    const timing="0;0.42;0.48;0.94;1";
-    return "<div class='planner-exercise-animation' aria-label='Animated start-to-peak movement for "+label+"'>"+
-      "<svg class='planner-motion-svg' viewBox='0 0 190 126' role='img' aria-label='"+label+": start and peak exercise positions' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>"+
+    const timing="0;0.38;0.5;0.88;1";
+    const startLayer="<image class='planner-pose-start' href='"+startUrl+"' xlink:href='"+startUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='1'>"+
+      "<animate attributeName='opacity' values='1;1;0;0;1' keyTimes='"+timing+"' dur='3s' repeatCount='indefinite'/>"+
+      "</image>";
+    const peakLayer=isometricHold?"":"<image class='planner-pose-peak' href='"+peakUrl+"' xlink:href='"+peakUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='0'>"+
+      "<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='"+timing+"' dur='3s' repeatCount='indefinite'/>"+
+      "</image>";
+    const holdCue=isometricHold?"<circle cx='165' cy='18' r='4' fill='none' stroke='#d4f77d' stroke-width='1.5'><animate attributeName='r' values='4;7;4' dur='2.4s' repeatCount='indefinite'/><animate attributeName='opacity' values='.9;.25;.9' dur='2.4s' repeatCount='indefinite'/></circle><text x='151' y='34' fill='#d4f77d' font-size='6' letter-spacing='.8'>HOLD</text>":"";
+    return "<div class='planner-exercise-animation' aria-label='"+(isometricHold?"Isometric hold demonstration for ":"Animated start-to-peak movement for ")+label+"'>"+
+      "<svg class='planner-motion-svg' viewBox='0 0 190 126' role='img' aria-label='"+label+(isometricHold?": static hold position":": start and peak exercise positions")+"' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>"+
       "<title>"+label+" movement preview</title>"+
       "<rect x='0' y='0' width='190' height='126' rx='8' fill='#10191e'/>"+
-      "<image href='"+startUrl+"' xlink:href='"+startUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='1'>"+
-      "<animate attributeName='opacity' values='1;1;0;0;1' keyTimes='"+timing+"' dur='2.8s' repeatCount='indefinite'/>"+
-      "</image>"+
-      "<image href='"+peakUrl+"' xlink:href='"+peakUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='0'>"+
-      "<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='"+timing+"' dur='2.8s' repeatCount='indefinite'/>"+
-      "</image>"+
+      startLayer+peakLayer+holdCue+
       "</svg></div>";
   }
   function plannerExerciseVisualPairMarkup(exercise) {
