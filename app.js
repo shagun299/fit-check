@@ -1086,6 +1086,7 @@
     const online=navigator.onLine!==false;
     node.textContent=online?"Online":"Offline";
     node.dataset.state=online?"online":"offline";
+    document.body.classList.toggle("is-offline",!online);
     node.title=online?"Internet connection available":"Offline mode · local tracking remains available";
   }
   window.addEventListener("online",()=>{updateConnectionState();toast("Back online. FitCheck will sync when your Google account is connected.");});
@@ -1450,7 +1451,7 @@
     }
   });
 
-  if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
   function safeAILogDate(value) {
     const key=String(value||"");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return dateKey();
