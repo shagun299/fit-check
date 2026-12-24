@@ -1188,3 +1188,88 @@ body.theme-light .nav-link.active{
 @media(prefers-reduced-motion:reduce){
   .skip-link,.mobile-nav button,.nav-link,.btn,.icon-button{transition:none!important}
 }
+
+
+/* TEXT CLARITY FIX · avoid thin/smudged microcopy on desktop and mobile */
+body{
+  -webkit-font-smoothing:auto!important;
+  -moz-osx-font-smoothing:auto!important;
+  text-rendering:auto!important;
+  font-synthesis:none;
+  font-weight:550;
+}
+body.theme-light{--muted:#525965;--soft:#343944}
+body:not(.theme-light){--muted:#c0c4cd;--soft:#e2e4e9}
+#view-root small,
+#view-root .panel-sub,
+#view-root .stat-top,
+#view-root .stat-foot,
+#view-root .form-hint,
+#view-root .small-note,
+#view-root .footer,
+#view-root .nutrition-source-note,
+#view-root .food-result-count,
+#view-root .food-source,
+#view-root .planner-footnote,
+#view-root .planner-plan-meta,
+#view-root .planner-week-tab small,
+#view-root .planner-week-progress small,
+#view-root .planner-exercise-main span,
+#view-root .planner-exercise-main small,
+#view-root .planner-day-head small,
+#view-root .planner-status,
+#view-root .planner-day-date,
+#view-root .planner-config-title small,
+#view-root .planner-muscle-map label>span,
+#view-root .planner-equipment-grid label,
+#view-root .ai-status-line,
+#view-root .ai-message-label,
+#view-root .analytics-summary-grid span,
+#view-root .habit-card-footer small{
+  font-size:13.5px!important;
+  font-weight:650!important;
+  line-height:1.55!important;
+  letter-spacing:0!important;
+  color:var(--muted)!important;
+  opacity:1!important;
+}
+#view-root .eyebrow,
+#view-root .tag,
+#view-root .form-field label,
+#view-root .indian-plan-controls label span{
+  font-weight:750!important;
+  letter-spacing:.1px;
+  opacity:1!important;
+}
+#view-root .list-copy span,
+#view-root .list-meta small,
+#view-root .food-card-main span,
+#view-root .food-card-main small,
+#view-root .food-card-macros small,
+#view-root .micro-line,
+#view-root .progression-item>div:first-child span,
+#view-root .progression-metric small,
+#view-root .planner-day-head small,
+#view-root .planner-week-summary p{
+  color:var(--muted)!important;
+  font-weight:600!important;
+  opacity:1!important;
+}
+#view-root .form-field input::placeholder,
+#view-root .form-field textarea::placeholder,
+#view-root .search-input::placeholder{
+  color:var(--muted)!important;
+  opacity:1!important;
+  font-weight:500;
+}
+@media(max-width:720px){
+  #view-root small,
+  #view-root .panel-sub,
+  #view-root .form-hint,
+  #view-root .small-note,
+  #view-root .planner-footnote,
+  #view-root .planner-exercise-main span,
+  #view-root .planner-exercise-main small{
+    font-size:13px!important;
+  }
+}
