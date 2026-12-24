@@ -960,7 +960,7 @@
     if(!labels[currentPage])currentPage="dashboard";
     document.body.classList.toggle("theme-light",state.theme==="light");
     $("#crumb-current").textContent=labels[currentPage];
-    $(".nav-link[data-page],.mobile-nav button[data-page]").forEach(b=>{const active=b.dataset.page===currentPage;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+    $$(".nav-link[data-page],.mobile-nav button[data-page]").forEach(b=>{const active=b.dataset.page===currentPage;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     const name=state.profile.name||"Your profile";
     $("#profile-name-mini").textContent=name;
     $("#avatar-initial").textContent=(name.trim()[0]||"F").toUpperCase();
