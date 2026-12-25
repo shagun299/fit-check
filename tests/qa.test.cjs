@@ -325,3 +325,14 @@ test("FitCheck logo and app icon use the selected modern emblem", () => {
   assert.match(logo, /<svg[^>]+viewBox="0 0 512 512"/);
   assert.match(logo, /<rect[^>]+rx="12"/);
 });
+
+
+test("AI Coach only speaks when the user manually starts Talk mode", () => {
+  const ai = read("ai-agent.js");
+  assert.match(ai, /autoVoiceSession:\s*false/);
+  assert.match(ai, /if\s*\(!aiState\.autoVoiceSession\s*\|\|\s*!aiState\.voiceReplies\s*\|\|/);
+  assert.match(ai, /Speak replies in voice mode/);
+  assert.ok(ai.includes('if (event.target.closest("#ai-voice-button"))'));
+  assert.ok(ai.includes("aiState.autoVoiceSession = true"));
+  assert.ok(ai.includes("aiStopSpeaking();"));
+});
