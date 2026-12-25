@@ -28,10 +28,13 @@
   }
 
   function mergeArray(base, local, remote) {
-    const keyOf = item => item && item.id != null
+    const lists = [base || [], local || [], remote || []];
+    const positional = lists.every(list => list.every(item => !item || item.id == null)) &&
+      lists[0].length === lists[1].length && lists[1].length === lists[2].length;
+    const keyOf = (item, index) => item && item.id != null
       ? "id:" + String(item.id)
-      : "value:" + stableStringify(item);
-    const toMap = list => new Map((list || []).map(item => [keyOf(item), item]));
+      : (positional ? "index:" + index : "value:" + stableStringify(item));
+    const toMap = list => new Map((list || []).map((item, index) => [keyOf(item, index), item]));
     const baseMap = toMap(base), localMap = toMap(local), remoteMap = toMap(remote);
     const orderedKeys = [
       ...remoteMap.keys(),
