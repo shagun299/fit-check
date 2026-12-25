@@ -255,7 +255,7 @@ test("cloud merge propagates deletions when the other device did not edit the re
 test("offline edits are persisted and reconnect retries bootstrap safely", () => {
   const cloud = read("cloud-sync.js");
   assert.ok(cloud.includes("CLOUD_QUEUE_KEY"));
-  assert.ok(cloud.includes("persistQueue(\\"offline\\")"));
+  assert.ok(cloud.includes('persistQueue("offline")'));
   assert.ok(cloud.includes('window.addEventListener("online"'));
   assert.ok(cloud.includes("if (!syncReady) beginUserSync(currentUser)"));
   assert.ok(cloud.includes("loadBaseline(user.uid)"));
@@ -267,9 +267,9 @@ test("backup export is versioned and restore validates before replacing local da
   assert.ok(app.includes('confirm("Restore this FitCheck backup?'));
   assert.ok(app.includes("file.size>50*1024*1024"));
   assert.ok(app.includes('if(!saveState())throw new Error("Could not save restored data to browser storage")'));
-  assert.ok(app.includes('id=\\'cloud-last-synced\\''));
-  assert.ok(app.includes('id=\\'cloud-pending-state\\''));
-  assert.ok(app.includes('id=\\'backup-last-exported\\''));
+  assert.ok(app.includes("id='cloud-last-synced'"));
+  assert.ok(app.includes("id='cloud-pending-state'"));
+  assert.ok(app.includes("id='backup-last-exported'"));
 });
 
 test("cloud merge engine is loaded and cached for offline use", () => {
