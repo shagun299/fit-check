@@ -277,6 +277,9 @@ test("cloud merge engine is loaded and cached for offline use", () => {
   assert.ok(serviceWorker.includes('"./cloud-sync-core.js"'));
   assert.ok(minimalCss.includes(".cloud-sync-meta"));
   assert.ok(minimalCss.includes(".backup-guidance"));
+  assert.ok(minimalCss.includes("QUIET UI POLISH"));
+  assert.ok(minimalCss.includes(".nav-link.active{"));
+  assert.ok(minimalCss.includes("box-shadow:none"));
 });
 
 
