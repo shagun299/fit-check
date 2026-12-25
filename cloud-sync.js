@@ -274,13 +274,14 @@ async function writeCloudState() {
       clientId
     });
     const currentState = bridge.getState();
+    const startingHash = fingerprint(starting);
     const uploadedHash = fingerprint(cloudState);
     lastFingerprint = uploadedHash;
     lastRemoteState = hydrateCloudState(cloudState);
     saveBaseline(lastRemoteState, uid);
     saveLastSync(uid);
     syncError = "";
-    const stillChanged = fingerprint(currentState) !== uploadedHash;
+    const stillChanged = fingerprint(currentState) !== startingHash;
     if (stillChanged) {
       dirty = true;
       persistQueue("changed-during-upload");
