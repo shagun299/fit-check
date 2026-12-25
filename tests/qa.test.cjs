@@ -148,7 +148,7 @@ test("all navigation destinations have a page renderer", () => {
   const views = app.match(/const\s+views\s*=\s*\{([\s\S]*?)\};/);
   assert.ok(views, "Page renderer map must exist");
   const renderers = new Set(
-    [...views[1].matchAll(/^\s*([a-z][\w]*)\s*:/gm)].map((match) => match[1])
+    [...views[1].matchAll(/(?:^|,)\s*([a-z][\w]*)\s*:/g)].map((match) => match[1])
   );
   const destinations = new Set(
     [...(html + "\n" + app).matchAll(/data-page=["']([^"']+)["']/g)]
