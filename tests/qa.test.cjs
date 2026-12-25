@@ -278,3 +278,16 @@ test("cloud merge engine is loaded and cached for offline use", () => {
   assert.ok(minimalCss.includes(".cloud-sync-meta"));
   assert.ok(minimalCss.includes(".backup-guidance"));
 });
+
+
+test("cloud merge combines separate edits to the same record", () => {
+  const context = { window: {} };
+  vm.runInNewContext(read("cloud-sync-core.js"), context);
+  const merge = context.window.FitCheckCloudCore.mergeThreeWay;
+  const base = [{ id: "meal-1", name: "Oats", calories: 300, protein: 10 }];
+  const local = [{ id: "meal-1", name: "Overnight oats", calories: 300, protein: 10 }];
+  const remote = [{ id: "meal-1", name: "Oats", calories: 350, protein: 10 }];
+  const result = JSON.parse(JSON.stringify(merge(base, local, remote)));
+  assert.equal(result[0].name, "Overnight oats");
+  assert.equal(result[0].calories, 350);
+});
