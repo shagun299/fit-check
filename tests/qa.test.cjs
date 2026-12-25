@@ -83,6 +83,7 @@ test("all application JavaScript files parse", () => {
     "firebase-config.js",
     "ai-config.js",
     "cloud-sync.js",
+    "cloud-sync-core.js",
     "ai-agent.js",
     "sw.js"
   ];
@@ -210,4 +211,70 @@ test("web app manifest is valid JSON", () => {
 test("FitCheck theme tokens do not fall back to the old Apple-blue accent", () => {
   assert.doesNotMatch(minimalCss, /--lime\s*:\s*#(?:0a84ff|007aff)\b/i);
   assert.doesNotMatch(minimalCss, /--lime-dark\s*:\s*#(?:006ee6|0066d6)\b/i);
+});
+
+test("cloud merge keeps both-device edits and resolves same-field conflicts locally", () => {
+  const context = { window: {} };
+  vm.runInNewContext(read("cloud-sync-core.js"), context);
+  const merge = context.window.FitCheckCloudCore.mergeThreeWay;
+  const base = {
+    profile: { name: "Base", goal: "Recomposition" },
+    waterByDate: { "2026-12-25": 1200 },
+    meals: [{ id: "meal-a", name: "Oats" }, { id: "meal-b", name: "Curd" }]
+  };
+  const local = {
+    profile: { name: "Local edit", goal: "Recomposition" },
+    waterByDate: { "2026-12-25": 1500 },
+    meals: [{ id: "meal-a", name: "Oats" }, { id: "meal-local", name: "Paneer" }]
+  };
+  const remote = {
+    profile: { name: "Remote edit", goal: "Strength" },
+    waterByDate: { "2026-12-25": 1200, "2026-12-24": 1800 },
+    meals: [{ id: "meal-a", name: "Oats updated remotely" }, { id: "meal-b", name: "Curd" }, { id: "meal-remote", name: "Dal" }]
+  };
+  const result = JSON.parse(JSON.stringify(merge(base, local, remote)));
+  assert.equal(result.profile.name, "Local edit");
+  assert.equal(result.profile.goal, "Strength");
+  assert.equal(result.waterByDate["2026-12-25"], 1500);
+  assert.equal(result.waterByDate["2026-12-24"], 1800);
+  assert.deepEqual(result.meals.map(item => item.id).sort(), ["meal-a", "meal-local", "meal-remote"]);
+  assert.equal(result.meals.find(item => item.id === "meal-a").name, "Oats updated remotely");
+});
+
+test("cloud merge propagates deletions when the other device did not edit the record", () => {
+  const context = { window: {} };
+  vm.runInNewContext(read("cloud-sync-core.js"), context);
+  const merge = context.window.FitCheckCloudCore.mergeThreeWay;
+  const base = [{ id: "keep" }, { id: "delete-local" }, { id: "delete-remote" }];
+  const local = [{ id: "keep" }, { id: "delete-remote" }];
+  const remote = [{ id: "keep" }, { id: "delete-local" }];
+  const result = JSON.parse(JSON.stringify(merge(base, local, remote)));
+  assert.deepEqual(result.map(item => item.id), ["keep"]);
+});
+
+test("offline edits are persisted and reconnect retries bootstrap safely", () => {
+  const cloud = read("cloud-sync.js");
+  assert.ok(cloud.includes("CLOUD_QUEUE_KEY"));
+  assert.ok(cloud.includes("persistQueue(\\"offline\\")"));
+  assert.ok(cloud.includes('window.addEventListener("online"'));
+  assert.ok(cloud.includes("if (!syncReady) beginUserSync(currentUser)"));
+  assert.ok(cloud.includes("loadBaseline(user.uid)"));
+  assert.ok(cloud.includes("change-during-account-check"));
+});
+
+test("backup export is versioned and restore validates before replacing local data", () => {
+  assert.ok(app.includes('schemaVersion:3'));
+  assert.ok(app.includes('confirm("Restore this FitCheck backup?'));
+  assert.ok(app.includes("file.size>50*1024*1024"));
+  assert.ok(app.includes('if(!saveState())throw new Error("Could not save restored data to browser storage")'));
+  assert.ok(app.includes('id=\\'cloud-last-synced\\''));
+  assert.ok(app.includes('id=\\'cloud-pending-state\\''));
+  assert.ok(app.includes('id=\\'backup-last-exported\\''));
+});
+
+test("cloud merge engine is loaded and cached for offline use", () => {
+  assert.ok(html.includes('<script src="cloud-sync-core.js"></script>'));
+  assert.ok(serviceWorker.includes('"./cloud-sync-core.js"'));
+  assert.ok(minimalCss.includes(".cloud-sync-meta"));
+  assert.ok(minimalCss.includes(".backup-guidance"));
 });
