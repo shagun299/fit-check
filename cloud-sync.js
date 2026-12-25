@@ -339,7 +339,10 @@ async function attachRemoteListener() {
   const { onSnapshot } = window.FitCheckFirebase;
   unsubscribeSnapshot = onSnapshot(dataRef, snapshot => {
     if (!snapshot.exists()) return;
-    const remote = hydrateCloudState((snapshot.data() || {}).state);
+    const snapshotData = snapshot.data() || {};
+    const remote = hydrateCloudState(snapshotData.state);
+    const remoteTimestamp = snapshotData.updatedAt?.toMillis?.();
+    if (remoteTimestamp && remoteTimestamp > lastSyncedAt) saveLastSync(currentUser.uid, remoteTimestamp);
     const local = bridge.getState();
     const remoteHash = fingerprint(remote);
     if (remoteHash === fingerprint(local)) {
