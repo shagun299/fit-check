@@ -299,3 +299,15 @@ test("cloud sync keeps failed photo uploads local without retrying forever", () 
   assert.ok(cloud.includes("progress photo(s) waiting for cloud storage"));
   assert.ok(cloud.includes('pendingPhotoUploads > 0) queueSync(250)'));
 });
+
+
+test("cloud merge combines independent edits in fixed-length planner arrays", () => {
+  const context = { window: {} };
+  vm.runInNewContext(read("cloud-sync-core.js"), context);
+  const merge = context.window.FitCheckCloudCore.mergeThreeWay;
+  const base = [{ day: "Monday", exercise: "Row", sets: 3 }];
+  const local = [{ day: "Monday", exercise: "Pulldown", sets: 3 }];
+  const remote = [{ day: "Monday", exercise: "Row", sets: 4 }];
+  const result = JSON.parse(JSON.stringify(merge(base, local, remote)));
+  assert.deepEqual(result, [{ day: "Monday", exercise: "Pulldown", sets: 4 }]);
+});
