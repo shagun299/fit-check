@@ -2404,3 +2404,42 @@ body.theme-light #cloud-pending-state{color:var(--lime-dark)}
   .cloud-sync-actions{width:100%;align-self:stretch}
   .backup-guidance{font-size:11px}
 }
+
+
+/* QUIET UI POLISH · keep the existing layout, reduce visual weight */
+:root{--shadow:0 6px 20px rgba(0,0,0,.12)}
+body.theme-light{--shadow:0 4px 14px rgba(30,40,35,.045)}
+.panel,.stat-card,.planner-day-card,.habit-card,.cloud-sync-panel{
+  border-radius:15px;
+  box-shadow:none;
+}
+@media(min-width:721px){
+  .panel{padding:17px}
+  .stat-card{padding:16px 17px}
+  .page-heading{margin-bottom:19px}
+}
+.list-item,.food-card,.workout-history-card,.exercise-entry,
+.routine-exercise-card,.saved-routine-card,.saved-meal-card,
+.planned-meal,.live-exercise-card{
+  border-radius:12px;
+}
+.btn,.cloud-top-btn,.water-actions button{
+  min-height:40px;
+  border-radius:10px;
+  box-shadow:none;
+  letter-spacing:0;
+}
+.btn-primary{
+  color:#182116;
+  box-shadow:none;
+}
+.btn-primary:hover{box-shadow:none}
+body.theme-light .btn-primary{color:#fff}
+.nav-link.active{
+  color:var(--lime);
+  background:color-mix(in srgb,var(--lime) 11%,var(--panel));
+}
+body.theme-light .nav-link.active{
+  color:var(--lime-dark);
+  background:color-mix(in srgb,var(--lime) 10%,var(--panel));
+}
