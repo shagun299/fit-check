@@ -291,3 +291,11 @@ test("cloud merge combines separate edits to the same record", () => {
   assert.equal(result[0].name, "Overnight oats");
   assert.equal(result[0].calories, 350);
 });
+
+
+test("cloud sync keeps failed photo uploads local without retrying forever", () => {
+  const cloud = read("cloud-sync.js");
+  assert.ok(cloud.includes("const stillChanged = fingerprint(currentState) !== startingHash"));
+  assert.ok(cloud.includes("progress photo(s) waiting for cloud storage"));
+  assert.ok(cloud.includes('pendingPhotoUploads > 0) queueSync(250)'));
+});
