@@ -1,6 +1,6 @@
-const CACHE_NAME = "fitcheck-shell-v46";
+const CACHE_NAME = "fitcheck-shell-v47";
 const APP_FILES = [
-  "./","./index.html","./style.css","./minimal.css","./app.js",
+  "./","./index.html","./style.css","./minimal.css?v=qa-green-2026","./app.js?v=fitcheck-qa-1",
   "./food-data.js","./firebase-config.js","./ai-config.js","./ai-agent.js",
   "./cloud-sync.js","./manifest.webmanifest","./icon.svg","./logo.svg"
 ];
