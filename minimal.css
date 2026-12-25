@@ -739,9 +739,9 @@ body.theme-light .planner-exercise-animation{background:#edf2f4}
   --text:#f5f6fa;
   --muted:#b4b8c2;
   --soft:#d9dbe2;
-  --lime:#0a84ff;
-  --lime-dark:#006ee6;
-  --blue:#64d2ff;
+  --lime:#c6f36b;
+  --lime-dark:#a6d94e;
+  --blue:#91b98b;
   --orange:#ff9f0a;
   --pink:#ff375f;
   --radius:20px;
@@ -772,9 +772,9 @@ body.theme-light{
   --text:#17181c;
   --muted:#626773;
   --soft:#3f424b;
-  --lime:#007aff;
-  --lime-dark:#0066d6;
-  --blue:#007aff;
+  --lime:#5f8734;
+  --lime-dark:#4d7029;
+  --blue:#60845b;
   --orange:#a86100;
   --pink:#cf244d;
   --shadow:0 12px 35px rgba(25,35,55,.07);
