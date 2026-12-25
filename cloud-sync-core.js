@@ -52,7 +52,8 @@
 
       if (!localChanged) chosen = r;
       else if (!remoteChanged) chosen = l;
-      else chosen = l; // Local wins only when both devices changed the same record.
+      else if (isPlainObject(b) && isPlainObject(l) && isPlainObject(r)) chosen = mergeThreeWay(b, l, r);
+      else chosen = l; // Local wins only for the same field changed on both devices.
 
       if (chosen !== MISSING) result.push(clone(chosen));
     }
