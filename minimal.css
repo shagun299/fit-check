@@ -2384,3 +2384,23 @@ button:focus-visible{
 #view-root .food-source a{
   color:var(--lime);
 }
+
+
+/* CLOUD SYNC + BACKUP · clear state, conflict-safe syncing and restore guidance */
+.cloud-sync-panel{align-items:flex-start}
+.cloud-sync-main{flex:1;min-width:0}
+.cloud-sync-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}
+.cloud-sync-meta span{display:inline-flex;align-items:center;gap:6px}
+#cloud-pending-state{color:var(--lime);font-weight:650}
+.cloud-status-dot[data-mode="offline"]{background:#e0a04c;box-shadow:0 0 0 4px rgba(224,160,76,.13)}
+.cloud-sync-actions{align-self:center}
+.backup-guidance{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.6}
+.backup-last-exported{margin:10px 0 0;color:var(--muted);font-size:11px}
+body.theme-light #cloud-pending-state{color:var(--lime-dark)}
+@media(max-width:720px){
+  .cloud-sync-panel{gap:12px}
+  .cloud-sync-main{width:100%}
+  .cloud-sync-meta{font-size:10px;gap:5px 12px}
+  .cloud-sync-actions{width:100%;align-self:stretch}
+  .backup-guidance{font-size:11px}
+}
