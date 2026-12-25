@@ -746,8 +746,8 @@ body.theme-light .planner-exercise-animation{background:#edf2f4}
   --pink:#ff375f;
   --radius:20px;
   --shadow:0 16px 44px rgba(0,0,0,.24);
-  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
-  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  --font-ui:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-display:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
 body{
   background:var(--bg);
@@ -1549,8 +1549,8 @@ body:not(.theme-light){--muted:#c0c4cd;--soft:#e2e4e9}
   --radius:15px;--radius-sm:11px;
   --fc-shadow:0 8px 28px rgba(0,0,0,.075);
   --fc-focus:0 0 0 3px color-mix(in srgb,var(--lime) 22%,transparent);
-  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --font-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-ui:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-display:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:76px}
