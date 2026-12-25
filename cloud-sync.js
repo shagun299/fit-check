@@ -158,7 +158,7 @@ function hydrateCloudState(value) {
   return state;
 }
 function pendingForCurrentUser() {
-  return Boolean(currentUser && (dirty || loadQueue(currentUser.uid)));
+  return Boolean(currentUser && (dirty || loadQueue(currentUser.uid) || pendingPhotoUploads > 0));
 }
 function updateMeta() {
   const lastNode = document.getElementById("cloud-last-synced");
@@ -166,9 +166,11 @@ function updateMeta() {
   const backupNode = document.getElementById("backup-last-exported");
   if (lastNode) lastNode.textContent = "Last synced: " + formatTime(lastSyncedAt);
   if (pendingNode) {
-    pendingNode.textContent = pendingForCurrentUser()
-      ? (navigator.onLine === false ? "Offline · changes queued on this device" : "Changes waiting to sync")
-      : (currentUser ? "All changes synced" : "Local copy is active");
+    pendingNode.textContent = pendingPhotoUploads > 0
+      ? pendingPhotoUploads + " progress photo(s) waiting for cloud storage"
+      : (pendingForCurrentUser()
+        ? (navigator.onLine === false ? "Offline · changes queued on this device" : "Changes waiting to sync")
+        : (currentUser ? "All changes synced" : "Local copy is active"));
   }
   if (backupNode) {
     const backupAt = Number(safeRead("fitcheck-last-backup") || 0);
@@ -557,7 +559,7 @@ document.addEventListener("click", async event => {
 window.addEventListener("online", () => {
   if (!currentUser) return;
   if (!syncReady) beginUserSync(currentUser).catch(error => console.error("FitCheck reconnect:", error));
-  else if (dirty || loadQueue(currentUser.uid)) queueSync(250);
+  else if (dirty || loadQueue(currentUser.uid) || pendingPhotoUploads > 0) queueSync(250);
   else paintStatus("Cloud sync is up to date", "Connection restored. All saved changes are already synced.", "online");
 });
 window.addEventListener("focus", () => {
