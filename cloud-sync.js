@@ -307,8 +307,13 @@ async function writeCloudState() {
   }
 }
 function queueSync(delay = 850) {
-  if (!currentUser || applyingRemote || !syncReady) return;
+  if (!currentUser || applyingRemote) return;
   dirty = true;
+  if (!syncReady) {
+    persistQueue("change-during-account-check");
+    paintStatus("Preparing sync queue…", "Your changes are saved locally while FitCheck checks the latest cloud copy.", "syncing");
+    return;
+  }
   persistQueue(navigator.onLine === false ? "offline" : "local-change");
   if (navigator.onLine === false) {
     paintStatus("Offline · changes saved locally", "Your changes are queued on this device and will sync automatically after reconnecting.", "offline");
@@ -386,9 +391,8 @@ async function runUserSync(user) {
   paintStatus("Connecting your account…", "Checking local changes and your latest cloud backup.", "syncing");
 
   const previousOwner = safeRead(CLOUD_OWNER_KEY);
-  let localState = bridge.getState();
-  if (previousOwner && previousOwner !== user.uid) {
-    localState = bridge.getEmptyState();
+  const differentOwner = Boolean(previousOwner && previousOwner !== user.uid);
+  if (differentOwner) {
     clearQueue(previousOwner);
     try { localStorage.removeItem(CLOUD_BASE_KEY); localStorage.removeItem(CLOUD_LAST_SYNC_KEY); } catch (_) {}
     lastSyncedAt = 0;
@@ -397,6 +401,7 @@ async function runUserSync(user) {
   const { doc, getDoc } = window.FitCheckFirebase;
   dataRef = doc(db, "users", user.uid, "fitcheck", "main");
   const snap = await getDoc(dataRef);
+  const localState = differentOwner ? bridge.getEmptyState() : bridge.getState();
   const remote = snap.exists()
     ? hydrateCloudState((snap.data() || {}).state)
     : bridge.getEmptyState();
