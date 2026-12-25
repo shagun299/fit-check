@@ -1019,14 +1019,14 @@
   function renderSettings() {
     const p=state.profile,t=state.targets;
     return "<div class='page-heading'><div><span class='eyebrow'>MAKE IT YOURS</span><h1>Settings</h1><p>Profile, daily targets, appearance and data backups.</p></div></div>"+
-      "<section class='panel cloud-sync-panel'><div class='cloud-sync-heading'><div class='cloud-sync-icon'>☁</div><div><h2>Google account & cloud sync</h2><p id='cloud-status-copy'>Sign in with the same Gmail on each device to keep your FitCheck data together.</p><div class='cloud-status-row'><span class='cloud-status-dot' id='cloud-status-dot' data-mode='local'></span><strong id='cloud-status-title'>Checking cloud setup…</strong></div></div></div><div class='cloud-sync-actions'><button class='btn btn-primary btn-small' type='button' data-cloud-action='login'>Continue with Google</button><button class='btn btn-secondary btn-small' type='button' data-cloud-action='sync-now' hidden>Sync now</button><button class='btn btn-ghost btn-small' type='button' data-cloud-action='logout' hidden>Sign out</button></div></section>"+
+      "<section class='panel cloud-sync-panel'><div class='cloud-sync-main'><div class='cloud-sync-heading'><div class='cloud-sync-icon'>☁</div><div><h2>Google account & cloud sync</h2><p id='cloud-status-copy'>Sign in with the same Gmail on each device to keep your FitCheck data together.</p><div class='cloud-status-row'><span class='cloud-status-dot' id='cloud-status-dot' data-mode='local'></span><strong id='cloud-status-title'>Checking cloud setup…</strong></div></div></div><div class='cloud-sync-meta'><span id='cloud-last-synced'>Last synced: checking…</span><span id='cloud-pending-state'>Local copy is active</span></div></div><div class='cloud-sync-actions'><button class='btn btn-primary btn-small' type='button' data-cloud-action='login'>Continue with Google</button><button class='btn btn-secondary btn-small' type='button' data-cloud-action='sync-now' hidden>Sync now</button><button class='btn btn-ghost btn-small' type='button' data-cloud-action='logout' hidden>Sign out</button></div></section>"+
       "<div class='settings-grid'><section class='panel'><div class='panel-head'><div><h2>Personal profile</h2><div class='panel-sub'>Height and weight are prefilled from your previously shared stats. Edit them any time; Google sync keeps updates across devices.</div></div></div><form id='profile-form'><div class='form-grid'>"+
       "<div class='form-field full'><label for='profile-name'>Name or nickname</label><input id='profile-name' name='name' maxlength='40' value='"+safe(p.name)+"' placeholder='What should FitCheck call you?'></div>"+
       "<div class='form-field'><label for='profile-height'>Height (cm)</label><input id='profile-height' name='height' type='number' min='1' max='250' step='0.1' value='"+safe(p.height)+"'></div><div class='form-field'><label for='profile-weight'>Current weight ("+safe(p.unit)+")</label><input id='profile-weight' name='currentWeight' type='number' min='1' max='500' step='0.1' value='"+safe(p.currentWeight)+"'></div>"+
       "<div class='form-field'><label for='profile-unit'>Weight unit</label><select id='profile-unit' name='unit'><option value='kg' "+(p.unit==="kg"?"selected":"")+">Kilograms (kg)</option><option value='lb' "+(p.unit==="lb"?"selected":"")+">Pounds (lb)</option></select></div><div class='form-field'><label for='profile-goal'>Main focus</label><select id='profile-goal' name='goal'>"+["Body recomposition","Build muscle","Improve strength","General fitness","Improve endurance","Maintain routine"].map(g=>"<option "+(p.goal===g?"selected":"")+">"+g+"</option>").join("")+"</select></div></div><div class='modal-actions'><button class='btn btn-primary' type='submit'>Save profile</button></div></form>"+
       "<div class='divider'></div><div class='panel-head'><div><h2>Daily targets</h2><div class='panel-sub'>Editable starter values. They are not personal medical advice.</div></div></div><form id='targets-form'><div class='form-grid'>"+[["calories","Calories (kcal)"],["protein","Protein (g)"],["carbs","Carbohydrates (g)"],["fat","Fat (g)"],["water","Water (ml)"]].map(([k,l])=>"<div class='form-field'><label for='target-"+k+"'>"+l+"</label><input id='target-"+k+"' name='"+k+"' type='number' min='0' step='1' value='"+safe(t[k])+"'></div>").join("")+"</div><div class='modal-actions'><button class='btn btn-primary' type='submit'>Save targets</button></div></form></section>"+
       "<div><section class='panel'><div class='panel-head'><div><h2>Appearance</h2><div class='panel-sub'>Choose the interface that feels right.</div></div></div><div class='theme-choice-row'><button class='theme-choice "+(state.theme==="dark"?"selected":"")+"' data-action='set-theme' data-theme='dark'><span class='theme-swatch dark-swatch'></span><strong>Dark</strong><small>Deep charcoal + lime</small></button><button class='theme-choice "+(state.theme==="light"?"selected":"")+"' data-action='set-theme' data-theme='light'><span class='theme-swatch light-swatch'></span><strong>Light</strong><small>Clean neutral surfaces</small></button></div></section>"+
-      "<section class='panel'><div class='panel-head'><div><h2>Your data</h2><div class='panel-sub'>Back up or move your records.</div></div></div><div class='notice'><strong>Your data stays yours.</strong><br>FitCheck keeps a local copy and, after Google sync is configured, stores account data in a private space protected by your Google sign-in.</div><div class='setting-actions'><button class='btn btn-secondary' data-action='export-data'>↓ Export backup</button><button class='btn btn-ghost' data-action='import-data'>↑ Import backup</button><input type='file' id='import-file' accept='application/json,.json' hidden></div><div class='divider'></div><div class='setting-row'><div><strong>Saved records</strong><span>Meals, workouts, routines, reminders and more</span></div><strong>"+(state.meals.length+state.workouts.length+state.weighIns.length+state.routines.length+state.reminders.length)+"</strong></div><div class='setting-row'><div><strong>Clear all local data</strong><span>This cannot be undone without a backup.</span></div><button class='btn btn-danger btn-small' data-action='clear-data'>Clear</button></div></section>"+
+      "<section class='panel'><div class='panel-head'><div><h2>Your data</h2><div class='panel-sub'>Back up or move your records.</div></div></div><div class='notice'><strong>Your data stays yours.</strong><br>FitCheck keeps a local copy and, after Google sync is configured, stores account data in a private space protected by your Google sign-in.</div><p class='backup-guidance'>A backup is a private JSON copy of your profile, meals, workouts, measurements, reminders and locally stored progress photos. Store it somewhere safe. Restoring replaces this browser’s current records.</p><div class='setting-actions'><button class='btn btn-secondary' data-action='export-data'>↓ Export backup</button><button class='btn btn-ghost' data-action='import-data'>↑ Restore backup</button><input type='file' id='import-file' accept='application/json,.json' hidden></div><p class='backup-last-exported' id='backup-last-exported'>No backup exported on this device yet.</p><div class='divider'></div><div class='setting-row'><div><strong>Saved records</strong><span>Meals, workouts, routines, reminders and more</span></div><strong>"+(state.meals.length+state.workouts.length+state.weighIns.length+state.routines.length+state.reminders.length)+"</strong></div><div class='setting-row'><div><strong>Clear all local data</strong><span>This cannot be undone without a backup.</span></div><button class='btn btn-danger btn-small' data-action='clear-data'>Clear</button></div></section>"+
       "<section class='panel'><div class='panel-head'><div><h2>About FitCheck</h2></div></div><p class='small-note'>FitCheck is a personal tracking tool, not medical advice. Food library values are estimates. Use food labels for accuracy and consult a qualified professional for individualized targets.</p><p class='small-note'>Without Google sync, data stays in this browser. Connect the same Google account on each device for cloud sync; export a backup before clearing site data.</p></section></div></div>";
   }
 
@@ -1169,24 +1169,80 @@
   function saveProfile(form) {const v=formValues(form);state.profile={...state.profile,name:v.name.trim(),height:v.height,currentWeight:v.currentWeight,unit:v.unit,goal:v.goal};const ok=saveState();render();if(ok)toast("Profile updated.");}
   function saveTargets(form) {const v=formValues(form);Object.keys(state.targets).forEach(k=>state.targets[k]=Math.max(0,num(v[k])));saveState();render();toast("Targets updated.");}
   function exportData() {
-    const blob=new Blob([JSON.stringify({app:"FitCheck",version:2,exportedAt:new Date().toISOString(),data:state},null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="fitcheck-backup-"+dateKey()+".json";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);toast("Backup exported.");
+    const exportedAt=new Date().toISOString();
+    const backup={
+      app:"FitCheck",
+      version:3,
+      schemaVersion:3,
+      exportedAt,
+      records:{
+        meals:state.meals.length,
+        workouts:state.workouts.length,
+        weighIns:state.weighIns.length,
+        progressPhotos:state.progressPhotos.length
+      },
+      data:state
+    };
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="fitcheck-backup-"+dateKey()+".json";
+    document.body.appendChild(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const backupAt=Date.now();
+    try{localStorage.setItem("fitcheck-last-backup",String(backupAt));}catch(_){}
+    const backupNode=$("#backup-last-exported");
+    if(backupNode)backupNode.textContent="Last backup exported: "+new Date(backupAt).toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+    toast("Backup exported. Keep the JSON file somewhere private.");
   }
   function importData(file) {
     if(!file)return;
+    if(file.size>50*1024*1024){toast("Backup file is too large. Choose a file under 50 MB.");return;}
+    if(!confirm("Restore this FitCheck backup? It will replace the records currently saved in this browser. Export your current data first if you may need it."))return;
     const reader=new FileReader();
     reader.onload=()=>{
+      const previousState=clone(state);
       try{
-        const parsed=JSON.parse(reader.result),d=parsed.data||parsed;
-        if(!d||!Array.isArray(d.meals)||!Array.isArray(d.workouts))throw new Error("Invalid backup");
-        state={...clone(STARTER),...d,workoutPlanner:normaliseWorkoutPlanner(d.workoutPlanner),profile:{...STARTER.profile,...(d.profile||{})},targets:{...STARTER.targets,...(d.targets||{})},
-          meals:Array.isArray(d.meals)?d.meals:[],workouts:Array.isArray(d.workouts)?d.workouts:[],weighIns:Array.isArray(d.weighIns)?d.weighIns:[],
-          waterByDate:d.waterByDate||{},reminders:Array.isArray(d.reminders)?d.reminders:[],routines:Array.isArray(d.routines)?d.routines:[],
-          savedMeals:Array.isArray(d.savedMeals)?d.savedMeals:[],customFoods:Array.isArray(d.customFoods)?d.customFoods:[],
-          plannedMeals:Array.isArray(d.plannedMeals)?d.plannedMeals:[],measurements:Array.isArray(d.measurements)?d.measurements:[],progressPhotos:Array.isArray(d.progressPhotos)?d.progressPhotos:[],habitChecks:d.habitChecks&&typeof d.habitChecks==="object"?d.habitChecks:{},theme:d.theme==="light"?"light":"dark"};
-        saveState();render();toast("Backup imported.");
-      }catch(e){toast("That file is not a valid FitCheck backup.");}
+        const parsed=JSON.parse(reader.result);
+        if(parsed.app&&parsed.app!=="FitCheck")throw new Error("Not a FitCheck backup");
+        if(Number(parsed.schemaVersion||parsed.version||0)>3)throw new Error("Backup was created by a newer app version");
+        const d=parsed.data||parsed;
+        const listKeys=["meals","workouts","weighIns","reminders","routines","savedMeals","customFoods","plannedMeals","measurements","progressPhotos"];
+        const objectKeys=["profile","targets","waterByDate","habitChecks"];
+        if(!d||!Array.isArray(d.meals)||!Array.isArray(d.workouts))throw new Error("Missing core records");
+        for(const key of listKeys)if(d[key]!==undefined&&!Array.isArray(d[key]))throw new Error("Invalid "+key+" collection");
+        for(const key of objectKeys)if(d[key]!==undefined&&(!d[key]||typeof d[key]!=="object"||Array.isArray(d[key])))throw new Error("Invalid "+key+" data");
+        state={
+          ...clone(STARTER),
+          ...d,
+          workoutPlanner:normaliseWorkoutPlanner(d.workoutPlanner),
+          profile:{...STARTER.profile,...(d.profile||{})},
+          targets:{...STARTER.targets,...(d.targets||{})},
+          meals:Array.isArray(d.meals)?d.meals:[],
+          workouts:Array.isArray(d.workouts)?d.workouts:[],
+          weighIns:Array.isArray(d.weighIns)?d.weighIns:[],
+          waterByDate:d.waterByDate||{},
+          reminders:Array.isArray(d.reminders)?d.reminders:[],
+          routines:Array.isArray(d.routines)?d.routines:[],
+          savedMeals:Array.isArray(d.savedMeals)?d.savedMeals:[],
+          customFoods:Array.isArray(d.customFoods)?d.customFoods:[],
+          plannedMeals:Array.isArray(d.plannedMeals)?d.plannedMeals:[],
+          measurements:Array.isArray(d.measurements)?d.measurements:[],
+          progressPhotos:Array.isArray(d.progressPhotos)?d.progressPhotos:[],
+          habitChecks:d.habitChecks||{},
+          theme:d.theme==="light"?"light":"dark"
+        };
+        if(!saveState())throw new Error("Could not save restored data to browser storage");
+        render();
+        toast("Backup restored. Your cloud sync queue has been updated.");
+      }catch(error){
+        state=previousState;
+        console.error("FitCheck backup restore failed:",error);
+        toast(error.message==="Could not save restored data to browser storage"
+          ?"Restore could not be saved. Your previous local data is still loaded."
+          :"That file is not a valid FitCheck backup.");
+      }
     };
+    reader.onerror=()=>toast("Could not read that backup file. Try selecting it again.");
     reader.readAsText(file);
   }
 
