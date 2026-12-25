@@ -314,3 +314,14 @@ test("cloud merge combines independent edits in fixed-length planner arrays", ()
   const result = JSON.parse(JSON.stringify(merge(base, local, remote)));
   assert.deepEqual(result, [{ day: "Monday", exercise: "Pulldown", sets: 4 }]);
 });
+
+
+test("FitCheck logo and app icon use the selected modern emblem", () => {
+  const logo = read("logo.svg");
+  const icon = read("icon.svg");
+  assert.equal(logo, icon, "Sidebar mark and installed app icon must match");
+  assert.match(logo, /FITCHECK/);
+  assert.match(logo, /TRAIN · TRACK · IMPROVE/);
+  assert.match(logo, /<svg[^>]+viewBox="0 0 512 512"/);
+  assert.match(logo, /<rect[^>]+rx="12"/);
+});
