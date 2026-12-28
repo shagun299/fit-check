@@ -149,6 +149,9 @@ test("service-worker precache contains existing assets and exact versioned URLs"
 test("workout planner uses clear exercise-specific start and peak pose guides", () => {
   assert.ok(app.includes("function plannerExerciseDemoRecord(exerciseName)"));
   assert.ok(app.includes("function plannerExerciseDemoMarkup(exercise)"));
+  assert.ok(app.includes("function plannerExerciseDemoRecord(exerciseName)"));
+  assert.ok(app.includes("planner-pose-fallback"));
+  assert.ok(app.includes("view-planner-exercise-guide"));
   assert.ok(app.includes("function openPlannerExerciseGuide(exerciseName)"));
   assert.ok(app.includes('if(action==="view-planner-exercise-guide")openPlannerExerciseGuide(button.dataset.name)'));
   assert.ok(app.includes("plannerExerciseQuickInstruction(exercise)"));
@@ -160,7 +163,7 @@ test("workout planner uses clear exercise-specific start and peak pose guides", 
   assert.ok(minimalCss.includes("@keyframes repdb-pose-start"));
   assert.ok(html.indexOf('src="exercise-demo-data.js"') < html.indexOf('src="app.js?'));
   assert.ok(serviceWorker.includes('"./exercise-demo-data.js"'));
-  assert.ok(serviceWorker.includes("fitcheck-shell-v67"));
+  assert.ok(serviceWorker.includes("fitcheck-shell-v68"));
 });
 
 test("every exercise in the planner has a curated RepDB pose pair and instructions", () => {
