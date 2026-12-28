@@ -1528,6 +1528,8 @@
   }
 
   document.addEventListener("click",event=>{
+    const clickStart = Date.now();
+    try {
     const clickTarget=event.target&&event.target.nodeType===1?event.target:event.target?.parentElement;
     const page=clickTarget?.closest?.("[data-page]");
     if(page){
@@ -1611,13 +1613,20 @@
     if(action==="export-data")exportData();
     if(action==="import-data")$("#import-file").click();
     if(action==="clear-data"&&confirm("Clear all FitCheck records from this browser? Export a backup first if you may need these records.")){state=clone(STARTER);saveState();render();toast("Local FitCheck data cleared.");}
-  });
+  
+    } catch(error) {
+      console.error("FitCheck click action failed:",action,error);
+      const reason=String(error&&error.message||"Please try again.").replace(/\s+/g," ").slice(0,120);
+      toast("Couldn't complete "+String(action||"that action").replace(/-/g," ")+". "+reason);
+    }
+});
 
   document.addEventListener("input",event=>{
     if(event.target.id==="food-search")applyFoodFilters();
   });
 
   document.addEventListener("submit",event=>{
+    try {
     const id=event.target.id;
     if(id==="meal-form"){event.preventDefault();addMeal(event.target);}
     if(id==="workout-form"){event.preventDefault();addWorkout(event.target);}
@@ -1629,9 +1638,16 @@
     if(id==="plan-meal-form"){event.preventDefault();savePlannedMeal(event.target);}
     if(id==="profile-form"){event.preventDefault();saveProfile(event.target);}
     if(id==="targets-form"){event.preventDefault();saveTargets(event.target);}
-  });
+  
+    } catch(error) {
+      console.error("FitCheck form submission failed:",id,error);
+      const reason=String(error&&error.message||"Please check the form and try again.").replace(/\s+/g," ").slice(0,120);
+      toast("Couldn't save this form. "+reason);
+    }
+});
 
   document.addEventListener("change",event=>{
+    try {
     if(event.target.id==="food-category-filter")applyFoodFilters();
     if(event.target.matches("[data-live-reps],[data-live-weight],[data-live-exercise-name]")){
       const exercise=state.activeWorkout?.exercises[num(event.target.dataset.exerciseIndex)];
@@ -1651,7 +1667,12 @@
       const once=event.target.value==="once";$("#reminder-date-wrap").hidden=!once;$("#reminder-date").required=once;
     }
     if(event.target.id==="import-file"){importData(event.target.files&&event.target.files[0]);event.target.value="";}
-  });
+  
+    } catch(error) {
+      console.error("FitCheck field change failed:",event.target&&event.target.id,error);
+      toast("This setting couldn't be updated. Please try again.");
+    }
+});
 
   $("#modal-close").addEventListener("click",closeModal);
   $("#modal-backdrop").addEventListener("click",event=>{if(event.target.id==="modal-backdrop")closeModal();});
