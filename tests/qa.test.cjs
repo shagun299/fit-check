@@ -147,11 +147,12 @@ test("service-worker precache contains existing assets and exact versioned URLs"
 
 test("workout planner avoids automatic media and defers heavy workout views", () => {
   assert.ok(app.includes("function plannerMovementKind(exercise)"));
-  const visualStart = app.indexOf("function plannerExerciseVisualPairMarkup(exercise) {");
+  const visualStart = app.indexOf("function plannerExerciseDemoType(exercise) {");
   const visualEnd = app.indexOf("let plannerWeekIndex", visualStart);
   const visual = app.slice(visualStart, visualEnd);
+  assert.ok(visual.includes("function plannerExerciseDemoMarkup(exercise)"));
+  assert.ok(visual.includes("<span class='planner-exercise-demo demo-"));
   assert.ok(visual.includes("plannerExerciseDemoMarkup(exercise)"));
-  assert.ok(visual.includes("planner-exercise-demo"));
   assert.doesNotMatch(visual, /plannerExerciseImageMarkup|plannerExerciseAnimationMarkup/);
   assert.ok(app.includes("<details class='planner-settings'>"));
   assert.doesNotMatch(app, /<details class='planner-settings' open>/);
