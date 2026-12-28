@@ -167,7 +167,7 @@ test("workout plan generation handles unassigned muscle days and reports failure
   const start = app.indexOf("function generateWorkoutPlan() {");
   const end = app.indexOf("function openPlannerExerciseReplacement", start);
   const generator = app.slice(start, end);
-  assert.ok(generator.includes("const form=$("#workout-plan-config")"));
+  assert.ok(generator.includes('const form=$("#workout-plan-config")'));
   assert.ok(generator.includes("dayDefaults={Monday:"), "Selected Rest days receive a useful default muscle focus");
   assert.ok(generator.includes("const scheduled=plannerScheduledDays(config)"));
   assert.ok(generator.includes("Plan couldn't be generated:"));
