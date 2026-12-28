@@ -1191,8 +1191,13 @@
     return Boolean(manual[id]);
   }
   function habitStreak(id) {
-    let streak=0;
-    for(let i=0;i<90;i++){const d=new Date();d.setDate(d.getDate()-i);if(habitCompletedOn(dateKey(d),id))streak++;else break;}
+    let cursor=new Date(),streak=0;
+    if(!habitCompletedOn(dateKey(cursor),id))cursor.setDate(cursor.getDate()-1);
+    for(let i=0;i<90;i++){
+      if(!habitCompletedOn(dateKey(cursor),id))break;
+      streak++;
+      cursor.setDate(cursor.getDate()-1);
+    }
     return streak;
   }
   function renderHabits() {
