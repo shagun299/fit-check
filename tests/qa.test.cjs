@@ -145,14 +145,22 @@ test("service-worker precache contains existing assets and exact versioned URLs"
   }
 });
 
-test("every planner exercise has a built-in illustration and animation fallback", () => {
+test("workout planner avoids automatic media and defers heavy workout views", () => {
   assert.ok(app.includes("function plannerMovementKind(exercise)"));
-  assert.ok(app.includes("function plannerExerciseGuideSvg(exercise,animated=false)"));
-  assert.ok(app.includes("plannerExerciseGuideSvg(exercise,false)"));
-  assert.ok(app.includes("plannerExerciseGuideSvg(exercise,true)"));
-  assert.ok(app.includes("this.nextElementSibling.hidden=false"));
-  assert.doesNotMatch(app, /Exercise illustration unavailable|Animation unavailable/);
-  assert.ok(minimalCss.includes(".planner-exercise-visual .planner-motion-svg"));
+  const visualStart = app.indexOf("function plannerExerciseVisualPairMarkup(exercise) {");
+  const visualEnd = app.indexOf("let plannerWeekIndex", visualStart);
+  const visual = app.slice(visualStart, visualEnd);
+  assert.ok(visual.includes("planner-motion-chip"));
+  assert.doesNotMatch(visual, /plannerExerciseImageMarkup|plannerExerciseAnimationMarkup/);
+  assert.ok(app.includes("<details class='planner-settings'>"));
+  assert.doesNotMatch(app, /<details class='planner-settings' open>/);
+  assert.ok(app.includes("function renderWorkoutItems(items,showActions=false,limit=10)"));
+  assert.ok(app.includes("workoutHistoryShowAll?sorted:sorted.slice(0,limit)"));
+  assert.ok(app.includes("data-action='toggle-workout-history'"));
+  assert.ok(app.includes("let workoutInsightsOpen = false;"));
+  assert.ok(app.includes("data-action='toggle-workout-insights'"));
+  assert.ok(minimalCss.includes(".planner-motion-chip"));
+  assert.ok(minimalCss.includes(".workout-insights-prompt"));
 });
 
 test("workout tab has a complete mode panel and guarded route rendering", () => {
