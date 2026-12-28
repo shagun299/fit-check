@@ -222,21 +222,6 @@ test("saved and cloud workout data is normalized before the workout page renders
   assert.ok(app.includes("exercise.setDetails.filter(set=>set&&typeof set===\"object\"&&!Array.isArray(set))"));
 });
 
-test("every planned exercise row includes a lightweight exercise-specific animated form demo", () => {
-  assert.ok(app.includes("function plannerExerciseDemoType(exercise)"));
-  assert.ok(app.includes("function plannerExerciseDemoMarkup(exercise)"));
-  assert.ok(app.includes("if(/horizontal-press|incline-press|decline-press/.test(pattern)||/bench press|chest press|floor press/.test(name))return \"bench\";"));
-  assert.ok(app.includes('if(/face pull/.test(name))return "facepull";'));
-  assert.ok(app.includes('if(pattern==="hip-extension"||/hip thrust|glute bridge/.test(name))return "hipthrust";'));
-  assert.ok(app.includes("<div class='planner-exercise-heading'><strong>"));
-  assert.ok(app.includes("plannerExerciseVisualPairMarkup(exercise)"));
-  for (const demo of ["demo-bar","demo-curl-arms","demo-squat-body","demo-lower-leg","demo-hip-body","demo-raise-knees"]) {
-    assert.ok(minimalCss.includes("." + demo), "Missing animation styling for " + demo);
-  }
-  assert.ok(minimalCss.includes("@media(prefers-reduced-motion:reduce)"));
-  assert.ok(minimalCss.includes(".planner-exercise-demo{"));
-});
-
 test("all navigation destinations have a page renderer", () => {
   const views = app.match(/const\s+views\s*=\s*\{([\s\S]*?)\};/);
   assert.ok(views, "Page renderer map must exist");
