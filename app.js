@@ -800,12 +800,66 @@
     state.workoutPlanner=normaliseWorkoutPlanner(state.workoutPlanner);state.workoutPlanner.config=config;saveState();render();toast("Workout planner preferences saved.");return true;
   }
   function generateWorkoutPlan() {
-    const form=$("#workout-plan-config");if(!form){toast("Open planner preferences first.");return;}
-    const config=plannerConfigFromForm(form);
-    if(!config.trainingDays.length){toast("Choose at least one training day.");return;}
-    if(!config.equipment.length){toast("Select at least one equipment option.");return;}
-    if(state.workoutPlanner.activePlan&&!confirm("Create a new 8-week plan? Completed workout history stays safe, but the current plan and manual substitutions will be replaced."))return;
-    state.workoutPlanner.config=config;state.workoutPlanner.activePlan=generateWorkoutPlanFromConfig(config);plannerWeekIndex=0;saveState();render();toast("Your 8-week workout plan is ready.");
+    const form=$("#workout-plan-config");
+    const settings=$(".planner-settings");
+    if(!form){
+      if(settings)settings.open=true;
+      toast("Open Plan preferences & gym equipment, then try again.");
+      return;
+    }
+    try {
+      const config=plannerConfigFromForm(form);
+      if(!config.trainingDays.length){
+        if(settings)settings.open=true;
+        toast("Select at least one training day in Plan preferences.");
+        return;
+      }
+      if(!config.equipment.length){
+        if(settings)settings.open=true;
+        toast("Select at least one equipment option.");
+        return;
+      }
+      let assignedDefaults=0;
+      if(config.splitStyle!=="automatic"){
+        const dayDefaults={Monday:"Back",Tuesday:"Chest",Wednesday:"Shoulders",Thursday:"Arms",Friday:"Legs",Saturday:"Core",Sunday:"Full body"};
+        config.trainingDays.forEach(day=>{
+          if(!config.dayMuscles[day]||config.dayMuscles[day]==="Rest"){
+            config.dayMuscles[day]=dayDefaults[day]||"Full body";
+            assignedDefaults++;
+          }
+        });
+      }
+      const scheduled=plannerScheduledDays(config);
+      if(!scheduled.length){
+        if(settings)settings.open=true;
+        toast("Choose a muscle group for at least one selected training day.");
+        return;
+      }
+      if(state.workoutPlanner.activePlan&&!confirm("Create a new 8-week plan? Completed workout history stays safe, but the current plan and manual substitutions will be replaced."))return;
+      const previousConfig=state.workoutPlanner.config;
+      const previousPlan=state.workoutPlanner.activePlan;
+      state.workoutPlanner.config=config;
+      const nextPlan=generateWorkoutPlanFromConfig(config);
+      if(!nextPlan.weeks.length||!nextPlan.weeks.some(week=>week.days&&week.days.length)){
+        state.workoutPlanner.config=previousConfig;
+        throw new Error("No training sessions were created. Check your training days and split.");
+      }
+      state.workoutPlanner.activePlan=nextPlan;
+      if(!saveState()){
+        state.workoutPlanner.config=previousConfig;
+        state.workoutPlanner.activePlan=previousPlan;
+        return;
+      }
+      plannerWeekIndex=0;
+      render();
+      toast(assignedDefaults
+        ?"Your 8-week plan is ready. Default muscle groups were assigned to "+assignedDefaults+" selected day(s) that were set to Rest."
+        :"Your 8-week workout plan is ready.");
+    } catch(error) {
+      console.error("FitCheck workout plan generation failed:",error);
+      toast("Plan couldn't be generated: "+String(error&&error.message||"Please check your planner settings."));
+      if(settings)settings.open=true;
+    }
   }
   function openPlannerExerciseReplacement(weekIndex,dayId,exerciseId) {
     const plan=state.workoutPlanner.activePlan,week=plan&&plan.weeks[weekIndex],day=week&&week.days.find(x=>x.id===dayId),current=day&&day.exercises.find(x=>x.id===exerciseId);if(!current)return;
