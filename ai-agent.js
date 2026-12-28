@@ -621,7 +621,10 @@ document.addEventListener("submit", event => {
 });
 
 document.addEventListener("click", event => {
-  if (event.target.closest("[data-ai-confirm]")) {
+  const clickTarget = event.target && event.target.nodeType === 1 ? event.target : event.target?.parentElement;
+  if (!clickTarget) return;
+  try {
+  if (clickTarget.closest("[data-ai-confirm]")) {
     const pending = [...aiState.messages].reverse().find(message => message.role === "assistant" && message.pendingActions?.length);
     if (!pending) return;
     const result = window.FitCheckBridge?.addAIEntries?.(pending.pendingActions);
@@ -634,7 +637,7 @@ document.addEventListener("click", event => {
     aiRenderMessages();
     return;
   }
-  if (event.target.closest("[data-ai-cancel]")) {
+  if (clickTarget.closest("[data-ai-cancel]")) {
     const pending = [...aiState.messages].reverse().find(message => message.role === "assistant" && message.pendingActions?.length);
     if (pending) {
       pending.pendingActions = null;
@@ -643,7 +646,7 @@ document.addEventListener("click", event => {
     }
     return;
   }
-  if (event.target.closest("[data-ai-undo]")) {
+  if (clickTarget.closest("[data-ai-undo]")) {
     const restored = window.FitCheckBridge?.undoLastAIEntries?.();
     aiState.messages.forEach(message => { message.canUndo = false; });
     let latest = null;
@@ -655,20 +658,24 @@ document.addEventListener("click", event => {
     aiRenderMessages();
     return;
   }
-  if (event.target.closest("#ai-voice-button")) {
+  if (clickTarget.closest("#ai-voice-button")) {
     aiToggleVoiceInput();
     return;
   }
-  const promptButton = event.target.closest("[data-ai-prompt]");
+  const promptButton = clickTarget.closest("[data-ai-prompt]");
   if (promptButton) {
     aiSend(promptButton.dataset.aiPrompt);
     return;
   }
-  if (event.target.closest("#ai-clear-button")) {
+  if (clickTarget.closest("#ai-clear-button")) {
     if (aiState.busy) return;
     aiState.messages = [];
     if (aiState.model) aiState.chat = aiState.model.startChat();
     aiRenderMessages();
+  }
+  } catch (error) {
+    console.error("FitCheck AI action failed:", error);
+    aiUpdateVoiceStatus("That action couldn't complete. Please try again.");
   }
 });
 
