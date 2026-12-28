@@ -542,7 +542,10 @@ async function signIn() {
   }
 }
 document.addEventListener("click", async event => {
-  const button = event.target.closest("[data-cloud-action]");
+  const clickTarget = event.target && event.target.nodeType === 1 ? event.target : event.target?.parentElement;
+  if (!clickTarget) return;
+  try {
+  const button = clickTarget.closest("[data-cloud-action]");
   if (!button) return;
   const action = button.dataset.cloudAction;
   if (action === "login") await signIn();
@@ -554,6 +557,10 @@ document.addEventListener("click", async event => {
     if (!confirm("Sign out of FitCheck on this device? Your cloud records will remain in your Google account.")) return;
     try { await window.FitCheckAuth.signOut(auth); notify("Signed out. Your local copy remains on this device."); }
     catch (error) { notify("Could not sign out: " + error.message); }
+  }
+  } catch (error) {
+    console.error("FitCheck cloud action failed:", action, error);
+    notify("Cloud action couldn't complete: " + String(error && error.message || "Please try again.").slice(0,120));
   }
 });
 window.addEventListener("online", () => {
