@@ -2484,9 +2484,12 @@ body.theme-light .nav-link.active{
 }
 .planner-exercise-heading>strong{line-height:1.35}
 .planner-exercise-demo{
-  display:inline-flex;align-items:center;justify-content:center;flex:0 0 66px;
-  width:66px;height:46px;overflow:hidden;border:1px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 76px;
+  width:76px;height:54px;overflow:hidden;border:1px solid var(--line);
   border-radius:7px;background:var(--panel-2);
+}
+.planner-exercise-main .planner-exercise-cue{
+  display:block;font-size:8px;color:var(--soft);line-height:1.35;margin:1px 0 2px;
 }
 .planner-exercise-demo svg{display:block;width:100%;height:100%}
 .planner-exercise-demo .demo-floor{fill:none;stroke:var(--line);stroke-width:1.5;stroke-linecap:round}
@@ -2548,6 +2551,6 @@ body.theme-light .nav-link.active{
   .planner-exercise-demo [class*="demo-"]{animation:none!important}
 }
 @media(max-width:720px){
-  .planner-exercise-demo{flex-basis:58px;width:58px;height:42px}
+  .planner-exercise-demo{flex-basis:68px;width:68px;height:48px}
   .planner-exercise-heading{gap:6px}
 }
