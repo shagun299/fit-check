@@ -150,7 +150,8 @@ test("workout planner avoids automatic media and defers heavy workout views", ()
   const visualStart = app.indexOf("function plannerExerciseVisualPairMarkup(exercise) {");
   const visualEnd = app.indexOf("let plannerWeekIndex", visualStart);
   const visual = app.slice(visualStart, visualEnd);
-  assert.ok(visual.includes("planner-motion-chip"));
+  assert.ok(visual.includes("plannerExerciseDemoMarkup(exercise)"));
+  assert.ok(visual.includes("demo-"+type) || visual.includes("planner-exercise-demo"));
   assert.doesNotMatch(visual, /plannerExerciseImageMarkup|plannerExerciseAnimationMarkup/);
   assert.ok(app.includes("<details class='planner-settings'>"));
   assert.doesNotMatch(app, /<details class='planner-settings' open>/);
@@ -159,7 +160,7 @@ test("workout planner avoids automatic media and defers heavy workout views", ()
   assert.ok(app.includes("data-action='toggle-workout-history'"));
   assert.ok(app.includes("let workoutInsightsOpen = false;"));
   assert.ok(app.includes("data-action='toggle-workout-insights'"));
-  assert.ok(minimalCss.includes(".planner-motion-chip"));
+  assert.ok(minimalCss.includes(".planner-exercise-demo{"));
   assert.ok(minimalCss.includes(".workout-insights-prompt"));
 });
 
