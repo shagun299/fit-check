@@ -559,7 +559,8 @@ document.addEventListener("click", async event => {
     catch (error) { notify("Could not sign out: " + error.message); }
   }
   } catch (error) {
-    console.error("FitCheck cloud action failed:", action, error);
+    const failedAction = clickTarget.closest("[data-cloud-action]")?.dataset?.cloudAction || "that action";
+    console.error("FitCheck cloud action failed:", failedAction, error);
     notify("Cloud action couldn't complete: " + String(error && error.message || "Please try again.").slice(0,120));
   }
 });
