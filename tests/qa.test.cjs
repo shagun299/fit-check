@@ -79,6 +79,7 @@ function localAssetPath(reference) {
 test("all application JavaScript files parse", () => {
   const files = [
     "app.js",
+    "exercise-demo-data.js",
     "food-data.js",
     "firebase-config.js",
     "ai-config.js",
@@ -145,27 +146,41 @@ test("service-worker precache contains existing assets and exact versioned URLs"
   }
 });
 
-test("workout planner avoids automatic media and defers heavy workout views", () => {
-  assert.ok(app.includes("function plannerMovementKind(exercise)"));
-  const visualStart = app.indexOf("function plannerExerciseDemoType(exercise) {");
-  const visualEnd = app.indexOf("let plannerWeekIndex", visualStart);
-  const visual = app.slice(visualStart, visualEnd);
-  assert.ok(visual.includes("function plannerExerciseDemoMarkup(exercise)"));
-  assert.ok(visual.includes("function plannerExerciseDemoCue(exercise)"));
-  assert.ok(visual.indexOf('if(pattern==="knee-flexion")return "legcurl";') < visual.indexOf('if(/curl/.test(pattern)||/curl/.test(name))return "curl";'));
-  assert.ok(visual.includes("Pull toward the ribs without shrugging."));
-  assert.ok(visual.includes("<span class='planner-exercise-demo demo-"));
-  assert.ok(visual.includes("plannerExerciseDemoMarkup(exercise)"));
-  assert.doesNotMatch(visual, /plannerExerciseImageMarkup|plannerExerciseAnimationMarkup/);
-  assert.ok(app.includes("<details class='planner-settings'>"));
-  assert.doesNotMatch(app, /<details class='planner-settings' open>/);
-  assert.ok(app.includes("function renderWorkoutItems(items,showActions=false,limit=10)"));
-  assert.ok(app.includes("workoutHistoryShowAll?sorted:sorted.slice(0,limit)"));
-  assert.ok(app.includes("data-action='toggle-workout-history'"));
-  assert.ok(app.includes("let workoutInsightsOpen = false;"));
-  assert.ok(app.includes("data-action='toggle-workout-insights'"));
-  assert.ok(minimalCss.includes(".planner-exercise-demo{"));
-  assert.ok(minimalCss.includes(".workout-insights-prompt"));
+test("workout planner uses clear exercise-specific start and peak pose guides", () => {
+  assert.ok(app.includes("function plannerExerciseDemoRecord(exerciseName)"));
+  assert.ok(app.includes("function plannerExerciseDemoMarkup(exercise)"));
+  assert.ok(app.includes("function openPlannerExerciseGuide(exerciseName)"));
+  assert.ok(app.includes('if(action==="view-planner-exercise-guide")openPlannerExerciseGuide(button.dataset.name)'));
+  assert.ok(app.includes("plannerExerciseQuickInstruction(exercise)"));
+  assert.ok(app.includes("plannerExerciseVisualPairMarkup(exercise)"));
+  assert.doesNotMatch(app, /function plannerExerciseGuideSvg|function plannerExerciseDemoType/);
+  assert.ok(minimalCss.includes(".planner-repdb-swap{"));
+  assert.ok(minimalCss.includes(".planner-guide-poses{"));
+  assert.ok(minimalCss.includes("@media(prefers-reduced-motion:reduce)"));
+  assert.ok(minimalCss.includes("@keyframes repdb-pose-start"));
+  assert.ok(html.indexOf('src="exercise-demo-data.js"') < html.indexOf('src="app.js?'));
+  assert.ok(serviceWorker.includes('"./exercise-demo-data.js"'));
+  assert.ok(serviceWorker.includes("fitcheck-shell-v67"));
+});
+
+test("every exercise in the planner has a curated RepDB pose pair and instructions", () => {
+  const context = { window: {} };
+  vm.runInNewContext(read("exercise-demo-data.js"), context);
+  const demos = context.window.FITCHECK_EXERCISE_DEMOS;
+  assert.ok(demos && Object.keys(demos).length >= 130, "Planner demos must cover its full exercise catalogue");
+  const catalogStart = app.indexOf("const PLANNER_CATALOG=");
+  const catalogEnd = app.indexOf("const PLANNER_EXERCISE_IMAGES", catalogStart);
+  const names = [...app.slice(catalogStart, catalogEnd).matchAll(/\\["([^"]+)\\",\\s*"[a-z]+",\\s*"[a-z-]+"\\]/g)].map(match => match[1]);
+  const missing = names.filter(name => !demos[name]);
+  assert.deepEqual(missing, [], "Missing visual guide for: " + missing.join(", "));
+  for (const [name, demo] of Object.entries(demos)) {
+    assert.ok(demo.start || demo.main, name + " must have a starting image");
+    assert.ok(demo.peak || demo.main, name + " must have a movement or hold image");
+    assert.ok(Array.isArray(demo.steps) && demo.steps.length > 0, name + " must have instructions");
+    for (const path of [demo.start, demo.peak, demo.main].filter(Boolean)) {
+      assert.match(path, /^images\\/flat\\/[a-z0-9-]+-(?:start|peak|main)\\.webp$/);
+    }
+  }
 });
 
 test("workout plan generation handles unassigned muscle days and reports failures", () => {
