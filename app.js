@@ -534,38 +534,65 @@
     "Machine abdominal crunch":"machine-seated-crunch-start.webp",
     "Weighted sit-up":"sit-ups-start.webp"
   };
+
+  function plannerMovementKind(exercise) {
+    const pattern=String(exercise.pattern||"").toLowerCase();
+    const name=String(exercise.name||"").toLowerCase();
+    const muscle=String(exercise.muscle||"").toLowerCase();
+    if(/press|dip/.test(pattern)||/press|push[- ]?up|dip/.test(name))return "press";
+    if(/vertical-pull|horizontal-pull/.test(pattern)||/row|pulldown|pull[- ]?up/.test(name))return "pull";
+    if(/fly|rear-delt|lateral-raise|front-delt|upright-row/.test(pattern)||/fly|lateral raise|front raise|face pull/.test(name))return "raise";
+    if(/curl|pushdown|extension|kickback/.test(pattern)||/curl|pushdown|triceps extension|kickback/.test(name))return "arms";
+    if(/squat|single-leg|knee-extension|knee-flexion|hinge|hip-extension|calf|hip-abduction/.test(pattern)||/squat|lunge|deadlift|leg press|leg curl|leg extension|calf raise|hip thrust/.test(name))return "legs";
+    if(/flexion|anti-extension|anti-rotation|hip-flexion/.test(pattern)||/plank|crunch|sit-up|dead bug|ab wheel|knee raise|woodchop|pallof/.test(name))return "core";
+    if(muscle==="chest")return "press";
+    if(muscle==="back")return "pull";
+    if(muscle==="shoulders")return "raise";
+    if(muscle==="biceps"||muscle==="triceps")return "arms";
+    if(muscle==="legs")return "legs";
+    return "core";
+  }
+
+  function plannerExerciseGuideSvg(exercise,animated=false) {
+    const kind=plannerMovementKind(exercise);
+    const labels={press:"PUSH",pull:"PULL",raise:"RAISE",arms:"ARM CURL / EXTENSION",legs:"LOWER BODY",core:"CORE CONTROL"};
+    const label=labels[kind]||"MOVEMENT GUIDE";
+    const title=safe(exercise.name||"Exercise");
+    const muscle=safe(exercise.muscle||"Strength training");
+    let armValues="0 95 40;-48 95 40;0 95 40";
+    let leftForearmValues="0 70 53;75 70 53;0 70 53";
+    let rightForearmValues="0 120 53;-75 120 53;0 120 53";
+    let legValues="0 95 63;8 95 63;0 95 63";
+    let torsoValues="0 95 63;-8 95 63;0 95 63";
+    if(kind==="pull")armValues="-112 95 40;0 95 40;-112 95 40";
+    if(kind==="raise")armValues="0 95 40;-72 95 40;0 95 40";
+    if(kind==="arms")armValues="0 95 40;-8 95 40;0 95 40";
+    if(kind==="legs"){legValues="0 95 63;-13 95 63;0 95 63";torsoValues="0 95 63;7 95 63;0 95 63";}
+    if(kind==="core"){torsoValues="0 95 63;-18 95 63;0 95 63";legValues="0 95 63;3 95 63;0 95 63";}
+    if(animated) {
+      const armsAnim="<animateTransform attributeName='transform' type='rotate' values='"+armValues+"' dur='2.2s' repeatCount='indefinite'/>";
+      const leftAnim=kind==="arms"?"<animateTransform attributeName='transform' type='rotate' values='"+leftForearmValues+"' dur='1.8s' repeatCount='indefinite'/>":"";
+      const rightAnim=kind==="arms"?"<animateTransform attributeName='transform' type='rotate' values='"+rightForearmValues+"' dur='1.8s' repeatCount='indefinite'/>":"";
+      const legsAnim="<animateTransform attributeName='transform' type='rotate' values='"+legValues+"' dur='2.4s' repeatCount='indefinite'/>";
+      const torsoAnim="<animateTransform attributeName='transform' type='rotate' values='"+torsoValues+"' dur='2.4s' repeatCount='indefinite'/>";
+      const cue="<g opacity='.85'><path d='M145 43 Q165 29 151 13' fill='none' stroke='var(--lime)' stroke-width='2' stroke-linecap='round' stroke-dasharray='4 4'><animate attributeName='stroke-dashoffset' values='0;-16' dur='1.2s' repeatCount='indefinite'/></path><path d='M146 13 L152 12 L153 19' fill='none' stroke='var(--lime)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></g>";
+      const pulse="<circle cx='95' cy='25' r='12' fill='none' stroke='var(--lime)' stroke-width='1' opacity='.3'><animate attributeName='r' values='10;13;10' dur='2.4s' repeatCount='indefinite'/><animate attributeName='opacity' values='.15;.55;.15' dur='2.4s' repeatCount='indefinite'/></circle>";
+      return "<svg class='planner-motion-svg' viewBox='0 0 190 126' role='img' aria-label='"+title+" animated "+label.toLowerCase()+" movement' xmlns='http://www.w3.org/2000/svg'><title>"+title+" movement guide</title><rect width='190' height='126' rx='8' fill='var(--panel-2)'/><path d='M12 108 H178' stroke='var(--line)' stroke-width='1.5' stroke-linecap='round'/>"+pulse+"<g transform='translate(0 0)'><g>"+torsoAnim+"<circle cx='95' cy='24' r='8' fill='var(--panel-3)' stroke='var(--text)' stroke-width='2'/><path d='M95 33 L95 61 M84 42 L106 42 M86 61 L104 61' fill='none' stroke='var(--text)' stroke-width='5' stroke-linecap='round'/></g><g>"+armsAnim+"<path d='M84 40 L70 53 M70 53 L62 68 M106 40 L120 53 M120 53 L128 68' fill='none' stroke='var(--text)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='62' cy='68' r='4' fill='var(--lime)'/><circle cx='128' cy='68' r='4' fill='var(--lime)'/>"+leftAnim+rightAnim+"<path d='M56 68 H68 M122 68 H134' stroke='var(--lime)' stroke-width='3' stroke-linecap='round'/></g><g>"+legsAnim+"<path d='M86 61 L80 84 L77 104 M104 61 L110 84 L113 104' fill='none' stroke='var(--text)' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M77 104 H88 M113 104 H124' stroke='var(--lime)' stroke-width='4' stroke-linecap='round'/></g></g>"+cue+"<text x='14' y='15' fill='var(--muted)' font-size='7' font-weight='700' letter-spacing='1.2'>MOTION GUIDE</text><text x='14' y='119' fill='var(--lime)' font-size='7' font-weight='800' letter-spacing='1.1'>"+label+"</text><text x='176' y='119' fill='var(--muted)' font-size='6' text-anchor='end'>"+muscle.toUpperCase()+"</text></svg>";
+    }
+    return "<svg class='planner-motion-svg' viewBox='0 0 190 126' role='img' aria-label='"+title+" "+label.toLowerCase()+" exercise illustration' xmlns='http://www.w3.org/2000/svg'><title>"+title+" exercise illustration</title><rect width='190' height='126' rx='8' fill='var(--panel-2)'/><path d='M12 108 H178' stroke='var(--line)' stroke-width='1.5' stroke-linecap='round'/><circle cx='95' cy='24' r='8' fill='var(--panel-3)' stroke='var(--text)' stroke-width='2'/><path d='M95 33 L95 61 M84 42 L70 53 L62 68 M106 42 L120 53 L128 68 M86 61 L80 84 L77 104 M104 61 L110 84 L113 104' fill='none' stroke='var(--text)' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='62' cy='68' r='4' fill='var(--lime)'/><circle cx='128' cy='68' r='4' fill='var(--lime)'/><path d='M56 68 H68 M122 68 H134 M77 104 H88 M113 104 H124' stroke='var(--lime)' stroke-width='4' stroke-linecap='round'/><path d='M145 43 Q165 29 151 13' fill='none' stroke='var(--lime)' stroke-width='2' stroke-linecap='round' stroke-dasharray='4 4'/><path d='M146 13 L152 12 L153 19' fill='none' stroke='var(--lime)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='14' y='15' fill='var(--muted)' font-size='7' font-weight='700' letter-spacing='1.2'>EXERCISE GUIDE</text><text x='14' y='119' fill='var(--lime)' font-size='7' font-weight='800' letter-spacing='1.1'>"+label+"</text><text x='176' y='119' fill='var(--muted)' font-size='6' text-anchor='end'>"+muscle.toUpperCase()+"</text></svg>";
+  }
+
   function plannerExerciseImageMarkup(exercise) {
+    const fallback="<div class='planner-fallback-art' hidden>"+plannerExerciseGuideSvg(exercise,false)+"</div>";
     const file=PLANNER_EXERCISE_IMAGES[exercise.name];
-    if(!file)return "<div class='planner-exercise-visual planner-exercise-visual-fallback'>Exercise illustration unavailable</div>";
+    if(!file) return "<div class='planner-exercise-visual planner-exercise-visual-fallback'>"+plannerExerciseGuideSvg(exercise,false)+"</div>";
     const url="https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/"+file;
-    return "<div class='planner-exercise-visual'><img src='"+url+"' alt='"+safe(exercise.name)+" exercise demonstration' loading='lazy' decoding='async' referrerpolicy='no-referrer' onerror='this.hidden=true;this.nextElementSibling.hidden=false'><span hidden>Illustration unavailable</span></div>";
+    return "<div class='planner-exercise-visual'><img src='"+url+"' alt='"+safe(exercise.name)+" exercise demonstration' loading='lazy' decoding='async' referrerpolicy='no-referrer' onerror='this.hidden=true;this.nextElementSibling.hidden=false'>"+fallback+"</div>";
   }
 
   function plannerExerciseAnimationMarkup(exercise) {
-    const startFile=PLANNER_EXERCISE_IMAGES[exercise.name];
-    if(!startFile) {
-      return "<div class='planner-exercise-animation' aria-label='Exercise animation unavailable'><span>Animation unavailable</span></div>";
-    }
-    const isometricHold=startFile.endsWith("-main.webp");
-    const peakFile=isometricHold?startFile:startFile.replace("-start.webp","-peak.webp");
-    const baseUrl="https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/";
-    const startUrl=baseUrl+startFile;
-    const peakUrl=baseUrl+peakFile;
     const label=safe(exercise.name);
-    const timing="0;0.22;0.5;0.72;1";
-    const startLayer="<image class='planner-pose-start' href='"+startUrl+"' xlink:href='"+startUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='1'>"+
-      "<animate attributeName='opacity' values='1;1;0;0;1' keyTimes='"+timing+"' dur='1.8s' repeatCount='indefinite'/>"+
-      "</image>";
-    const peakLayer=isometricHold?"":"<image class='planner-pose-peak' href='"+peakUrl+"' xlink:href='"+peakUrl+"' x='2' y='2' width='186' height='122' preserveAspectRatio='xMidYMid meet' opacity='0'>"+
-      "<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='"+timing+"' dur='1.8s' repeatCount='indefinite'/>"+
-      "</image>";
-    const holdCue=isometricHold?"<circle cx='165' cy='18' r='4' fill='none' stroke='#d4f77d' stroke-width='1.5'><animate attributeName='r' values='4;7;4' dur='2.4s' repeatCount='indefinite'/><animate attributeName='opacity' values='.9;.25;.9' dur='2.4s' repeatCount='indefinite'/></circle><text x='151' y='34' fill='#d4f77d' font-size='6' letter-spacing='.8'>HOLD</text>":"";
-    return "<div class='planner-exercise-animation' aria-label='"+(isometricHold?"Isometric hold demonstration for ":"Animated start-to-peak movement for ")+label+"'>"+
-      "<svg class='planner-motion-svg' viewBox='0 0 190 126' role='img' aria-label='"+label+(isometricHold?": static hold position":": start and peak exercise positions")+"' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>"+
-      "<title>"+label+" movement preview</title>"+
-      "<rect x='0' y='0' width='190' height='126' rx='8' fill='#10191e'/>"+
-      startLayer+peakLayer+holdCue+
-      "</svg></div>";
+    return "<div class='planner-exercise-animation' aria-label='Animated movement guide for "+label+"'>"+plannerExerciseGuideSvg(exercise,true)+"</div>";
   }
   function plannerExerciseVisualPairMarkup(exercise) {
     return "<div class='planner-exercise-visual-pair'>"+plannerExerciseImageMarkup(exercise)+plannerExerciseAnimationMarkup(exercise)+"</div>";
