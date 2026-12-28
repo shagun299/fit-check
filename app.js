@@ -68,6 +68,8 @@
 
   let state = loadState();
   let currentPage = "dashboard";
+  let workoutHistoryShowAll = false;
+  let workoutInsightsOpen = false;
 
   let calendarOffset = 0;
   let restRemaining = 90;
@@ -348,9 +350,11 @@
       renderWeeklySnapshot()+"</div></div>";
   }
 
-  function renderWorkoutItems(items,showActions=false) {
+  function renderWorkoutItems(items,showActions=false,limit=10) {
     if(!items.length) return emptyState("↗","No workouts logged","Start from a saved routine or log a workout from scratch.","Log your first workout","add-workout");
-    return "<div class='workout-list'>"+items.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||"")).map(item=>{
+    const sorted=items.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""));
+    const visible=workoutHistoryShowAll?sorted:sorted.slice(0,limit);
+    const cards=visible.map(item=>{
       const exercises=item.exercises||[],sets=exercises.reduce((sum,exercise)=>sum+normaliseSets(exercise).length,0);
       const breakdown=exercises.map(exercise=>{
         const details=normaliseSets(exercise);
@@ -359,7 +363,9 @@
       const sessionVolume=workoutVolume(item);
       return "<article class='workout-history-card'><div class='list-item'><div class='list-icon'>↗</div><div class='list-copy'><strong>"+safe(item.name)+"</strong><span>"+safe(item.muscle||"Training")+" · "+exercises.length+" exercises · "+sets+" sets</span></div><div class='list-meta'>"+safe(item.duration||0)+" min<small>"+prettyDate(item.date)+"</small></div>"+
         (showActions?"<button class='icon-button' data-action='edit-workout' data-id='"+safe(item.id)+"' aria-label='Edit workout'>✎</button><button class='icon-button' data-action='delete-workout' data-id='"+safe(item.id)+"' aria-label='Delete workout'>×</button>":"")+"</div><div class='workout-volume-line'>"+Math.round(sessionVolume).toLocaleString("en-IN")+" kg logged volume</div><details class='workout-breakdown'><summary>View set-by-set log</summary><div class='workout-breakdown-list'>"+breakdown+"</div>"+(item.notes?"<p class='workout-saved-note'>"+safe(item.notes)+"</p>":"")+"</details></article>";
-    }).join("")+"</div>";
+    }).join("");
+    const historyControl=sorted.length>limit?"<div class='workout-history-more'><span>"+(workoutHistoryShowAll?"Showing all "+sorted.length+" sessions":"Showing the latest "+limit+" of "+sorted.length+" sessions")+"</span><button class='btn btn-ghost btn-small' data-action='toggle-workout-history'>"+(workoutHistoryShowAll?"Show recent only":"Show all history")+"</button></div>":"";
+    return "<div class='workout-list'>"+cards+"</div>"+historyControl;
   }
   function normaliseSets(exercise) {
     if(!exercise||typeof exercise!=="object"||exercise.performanceNotRecorded)return [];
@@ -453,8 +459,7 @@
     }
     return "<section class='panel'><div class='panel-head'><div><h2>Workout calendar</h2><div class='panel-sub'>Your training days at a glance</div></div><div class='calendar-controls'><button class='icon-button' data-action='calendar-prev' aria-label='Previous month'>‹</button><strong>"+month.toLocaleDateString("en-IN",{month:"long",year:"numeric"})+"</strong><button class='icon-button' data-action='calendar-next' aria-label='Next month'>›</button></div></div><div class='calendar-grid'>"+cells+"</div></section>";
   }
-  function renderPersonalRecords() {
-    const records=bestExerciseRecords();
+  function renderPersonalRecords(records=bestExerciseRecords()) {
     if(!records.length)return emptyState("★","No personal records yet","Your heaviest recorded set for each exercise will appear here.");
     return "<div class='pr-list'>"+records.slice(0,6).map(record=>"<div><span>"+safe(record.name)+"</span><strong>"+round(record.weight)+" kg</strong><small>"+record.reps+" reps · "+prettyDate(record.date)+(record.estimatedOneRM?" · est. 1RM "+round(record.estimatedOneRM)+" kg":"")+"</small></div>").join("")+"</div>";
   }
@@ -667,7 +672,9 @@
     return "<div class='planner-exercise-animation' aria-label='Animated movement guide for "+label+"'>"+plannerExerciseGuideSvg(exercise,true)+"</div>";
   }
   function plannerExerciseVisualPairMarkup(exercise) {
-    return "<div class='planner-exercise-visual-pair'>"+plannerExerciseImageMarkup(exercise)+plannerExerciseAnimationMarkup(exercise)+"</div>";
+    const kind=plannerMovementKind(exercise);
+    const labels={press:"PUSH",pull:"PULL",raise:"RAISE",arms:"ARMS",legs:"LOWER BODY",core:"CORE"};
+    return "<span class='planner-motion-chip'>"+safe(labels[kind]||"MOVEMENT")+"</span>";
   }
   let plannerWeekIndex=0;
   function plannerWeekStart(date=new Date()) {const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
@@ -680,7 +687,7 @@
   function plannerPreferencesMarkup(config) {
     const c=config||state.workoutPlanner.config,selectedDays=Array.isArray(c.trainingDays)?c.trainingDays:[],selectedGear=Array.isArray(c.equipment)?c.equipment:[];
     const goals=["Body recomposition","Build muscle","Improve strength","General fitness","Improve endurance","Maintain routine"],muscles=["Rest","Back","Chest","Legs","Shoulders","Biceps","Triceps","Core","Arms","Full body"];
-    return "<details class='planner-settings' open><summary><span><b>Plan preferences & gym equipment</b><small>Tell FitCheck which days and equipment you can use.</small></span><span class='planner-settings-caret'>⌄</span></summary><form id='workout-plan-config'>"+
+    return "<details class='planner-settings'><summary><span><b>Plan preferences & gym equipment</b><small>Tell FitCheck which days and equipment you can use.</small></span><span class='planner-settings-caret'>⌄</span></summary><form id='workout-plan-config'>"+
       "<div class='planner-config-grid'><label class='form-field'><span>Experience</span><select name='experience'><option value='beginner' "+(c.experience==="beginner"?"selected":"")+">Beginner</option><option value='intermediate' "+(c.experience==="intermediate"?"selected":"")+">Intermediate</option><option value='advanced' "+(c.experience==="advanced"?"selected":"")+">Advanced</option></select></label>"+
       "<label class='form-field'><span>Main goal</span><select name='goal'>"+goals.map(g=>"<option value='"+safe(g)+"' "+(c.goal===g?"selected":"")+">"+safe(g)+"</option>").join("")+"</select></label>"+
       "<label class='form-field'><span>Session duration</span><select name='sessionMinutes'>"+[30,45,60,75,90,120].map(m=>"<option value='"+m+"' "+(num(c.sessionMinutes)===m?"selected":"")+">"+m+" minutes</option>").join("")+"</select></label>"+
@@ -909,12 +916,14 @@
     const totalSets=state.workouts.reduce((sum,workout)=>
       sum+(workout.exercises||[]).reduce((all,exercise)=>all+normaliseSets(exercise).length,0),0);
     const minutes=state.workouts.reduce((sum,workout)=>sum+num(workout.duration),0);
+    const insights=workoutInsightsOpen
+      ? "<section class='panel progression-panel'><div class='panel-head'><div><span class='eyebrow'>SMART STRENGTH REVIEW</span><h2>Progressive overload tracker</h2><div class='panel-sub'>Compare your two latest logged sessions for each exercise using reps × load.</div></div><span class='tag'>TREND</span></div>"+renderProgressiveOverload()+"</section>"
+      : "<section class='panel workout-insights-prompt'><div><span class='eyebrow'>OPTIONAL · PERFORMANCE</span><h2>Strength insights</h2><p>Load progression and personal records only when you need them.</p></div><button class='btn btn-secondary btn-small' data-action='toggle-workout-insights'>Show insights</button></section>";
     return "<div class='page-heading'><div><span class='eyebrow'>SHOW UP. PUT IN THE WORK.</span><h1>Workout studio</h1><p>Plan training days, log each working set and keep your strength moving.</p></div><div class='heading-actions'><button class='btn btn-secondary' data-action='add-workout'>＋ Quick log</button></div></div>"+
-      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Exercise records",bestExerciseRecords().length,"records","Your strongest logged sets","✳")+"</div>"+
-      renderActiveWorkoutPanel()+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+
-      "<section class='panel progression-panel'><div class='panel-head'><div><span class='eyebrow'>SMART STRENGTH REVIEW</span><h2>Progressive overload tracker</h2><div class='panel-sub'>Compare your two latest logged sessions for each exercise using reps × load.</div></div><span class='tag'>TREND</span></div>"+renderProgressiveOverload()+"</section>"+
-      "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section></div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
-      "<section class='panel session-history-panel'><div class='panel-head'><div><h2>Session history</h2><div class='panel-sub'>Open a workout to inspect each set or edit it.</div></div><button class='inline-link' data-action='add-workout'>＋ Log workout</button></div>"+renderWorkoutItems(state.workouts,true)+"</section>";
+      "<div class='grid stats-grid'>"+statCard("Sessions logged",state.workouts.length,"total","Every session you record","↗")+statCard("Working sets",totalSets,"sets","Across all logged sessions","▤")+statCard("Training time",Math.round(minutes/60*10)/10,"hours","Based on logged duration","◷")+statCard("Exercise records",workoutInsightsOpen?bestExerciseRecords().length:"—","records","Load insights for your strongest sets","✳")+"</div>"+
+      renderActiveWorkoutPanel()+renderAdaptiveWorkoutPlanner()+renderWorkoutModePanel()+insights+
+      "<div class='grid workout-lower-grid'>"+renderWorkoutCalendar()+(workoutInsightsOpen?"<section class='panel'><div class='panel-head'><div><h2>Personal records</h2><div class='panel-sub'>Heaviest logged set by exercise</div></div><span class='tag'>STRENGTH</span></div>"+renderPersonalRecords()+"</section>":"")+"</div><div class='rest-timer-slot'>"+renderRestTimer()+"</div>"+
+      "<section class='panel session-history-panel'><div class='panel-head'><div><h2>Session history</h2><div class='panel-sub'>Your latest sessions appear first. Older sessions remain saved.</div></div><button class='inline-link' data-action='add-workout'>＋ Log workout</button></div>"+renderWorkoutItems(state.workouts,true,10)+"</section>";
   }
   function foodItem(id) { return FOOD_LIBRARY.concat(state.customFoods).find(f=>f.id===id); }
   function foodCard(food) {
@@ -1542,6 +1551,8 @@
     if(action==="rest-reset"){stopRestTimer();restRemaining=restPreset;updateRestTimer();}
     if(action==="set-theme"){state.theme=normalizeTheme(button.dataset.theme);saveState();render();toast(themeOption(state.theme).name+" theme enabled.");}
     if(action==="toggle-theme")cycleTheme();
+    if(action==="toggle-workout-history"){workoutHistoryShowAll=!workoutHistoryShowAll;render();}
+    if(action==="toggle-workout-insights"){workoutInsightsOpen=!workoutInsightsOpen;render();}
     if(action==="reload-app")window.location.reload();
     if(action==="export-data")exportData();
     if(action==="import-data")$("#import-file").click();
