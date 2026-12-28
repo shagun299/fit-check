@@ -229,6 +229,56 @@ test("every rendered data-action has a delegated click handler", () => {
   }
 });
 
+
+test("all visible buttons have a real action, route, or submit target", () => {
+  const sources = [app, html, read("ai-agent.js"), read("cloud-sync.js")].join("\n");
+  const buttons = [...sources.matchAll(/<button\b[^>]*>/g)].map(match => match[0]);
+  const unbound = buttons.filter(tag =>
+    !/(?:data-action|data-page|data-cloud-action|data-ai-(?:confirm|cancel|undo|prompt)|type=['"]submit|id=['"])/.test(tag)
+  );
+  assert.deepEqual(unbound, [], "Every button must be connected to an action, route, AI/cloud handler or form");
+});
+
+test("cloud and AI controls are connected to their delegated handlers", () => {
+  const cloud = read("cloud-sync.js");
+  const ai = read("ai-agent.js");
+  const cloudActions = new Set(
+    [...(app + "\n" + html).matchAll(/data-cloud-action=['"]([^'"]+)['"]/g)].map(match => match[1])
+  );
+  const cloudHandled = new Set(
+    [...cloud.matchAll(/action\s*===\s*['"]([^'"]+)['"]/g)].map(match => match[1])
+  );
+  for (const action of cloudActions) assert.ok(cloudHandled.has(action), "Missing cloud action handler: " + action);
+  for (const selector of ["[data-ai-confirm]", "[data-ai-cancel]", "[data-ai-undo]", "[data-ai-prompt]", "#ai-voice-button", "#ai-clear-button"]) {
+    assert.ok(ai.includes('clickTarget.closest("' + selector + '")'), "Missing AI control handler: " + selector);
+  }
+  assert.ok(ai.includes('event.target?.id !== "ai-chat-form"'));
+});
+
+test("meal-plan recipe references all exist in the food library", () => {
+  const foodData = read("food-data.js");
+  const foodIds = new Set([...foodData.matchAll(/\bF\("([^"]+)"/g)].map(match => match[1]));
+  const planIds = new Set([...app.matchAll(/\{id:"([^"]+)",quantity:/g)].map(match => match[1]));
+  const missing = [...planIds].filter(id => !foodIds.has(id));
+  assert.deepEqual(missing, [], "Meal planner references missing food IDs");
+});
+
+test("habit streak continues from yesterday when today is not checked yet", () => {
+  const start = app.indexOf("function habitStreak(id) {");
+  const end = app.indexOf("function ", start + 10);
+  const fn = app.slice(start, end);
+  assert.ok(fn.includes("if(!habitCompletedOn(dateKey(cursor),id))cursor.setDate(cursor.getDate()-1)"));
+});
+
+test("click, form, AI and cloud handlers surface runtime failures", () => {
+  assert.ok(app.includes("FitCheck click action failed"));
+  assert.ok(app.includes("FitCheck form submission failed"));
+  assert.ok(app.includes("Couldn't complete "));
+  assert.ok(app.includes("Couldn't save this form."));
+  assert.ok(read("cloud-sync.js").includes("FitCheck cloud action failed"));
+  assert.ok(read("ai-agent.js").includes("FitCheck AI action failed"));
+});
+
 test("form submissions are connected to submit handlers", () => {
   const forms = new Set(
     [...app.matchAll(/<form[^>]*\bid=['"]([^'"]+)['"]/g)].map((match) => match[1])
