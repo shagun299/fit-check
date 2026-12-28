@@ -152,6 +152,7 @@ test("workout planner avoids automatic media and defers heavy workout views", ()
   const visual = app.slice(visualStart, visualEnd);
   assert.ok(visual.includes("function plannerExerciseDemoMarkup(exercise)"));
   assert.ok(visual.includes("function plannerExerciseDemoCue(exercise)"));
+  assert.ok(visual.indexOf('if(pattern==="knee-flexion")return "legcurl";') < visual.indexOf('if(/curl/.test(pattern)||/curl/.test(name))return "curl";'));
   assert.ok(visual.includes("Pull toward the ribs without shrugging."));
   assert.ok(visual.includes("<span class='planner-exercise-demo demo-"));
   assert.ok(visual.includes("plannerExerciseDemoMarkup(exercise)"));
