@@ -2443,3 +2443,18 @@ body.theme-light .nav-link.active{
   color:var(--lime-dark);
   background:color-mix(in srgb,var(--lime) 10%,var(--panel));
 }
+
+
+/* Guaranteed SVG illustrations for exercises without a remote dataset image. */
+.planner-exercise-visual .planner-motion-svg,
+.planner-exercise-animation .planner-motion-svg{
+  display:block;width:100%;height:100%;min-width:0;
+}
+.planner-fallback-art{width:100%;height:100%;min-width:0}
+.planner-fallback-art[hidden]{display:none!important}
+.planner-exercise-visual-fallback{display:flex;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){
+  .planner-exercise-animation svg animate,
+  .planner-exercise-animation svg animateTransform,
+  .planner-exercise-animation svg animateMotion{display:none!important}
+}
