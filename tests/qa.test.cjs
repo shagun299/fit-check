@@ -173,7 +173,7 @@ test("workout plan generation handles unassigned muscle days and reports failure
   assert.ok(generator.includes("Plan couldn't be generated:"));
   assert.ok(generator.includes("if(settings)settings.open=true"));
   assert.ok(generator.includes("if(!saveState())"));
-  assert.ok(app.includes('if(action==="generate-workout-plan")generateWorkoutPlan()'));
+  assert.ok(app.includes('if(action==="generate-workout-plan"){event.preventDefault();generateWorkoutPlan();return;}'));
 });
 
 test("workout tab has a complete mode panel and guarded route rendering", () => {
