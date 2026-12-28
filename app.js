@@ -671,10 +671,69 @@
     const label=safe(exercise.name);
     return "<div class='planner-exercise-animation' aria-label='Animated movement guide for "+label+"'>"+plannerExerciseGuideSvg(exercise,true)+"</div>";
   }
+  function plannerExerciseDemoType(exercise) {
+    const name=String(exercise.name||"").toLowerCase();
+    const pattern=String(exercise.pattern||"").toLowerCase();
+    if(/push[- ]?up|diamond push/.test(name))return "pushup";
+    if(/pullover/.test(name))return "pullover";
+    if(/bench press|chest press|floor press/.test(name))return "bench";
+    if(/pec deck|chest fly|cable fly|rear-delt|lateral-raise|front-delt|upright-row/.test(pattern)||/fly|lateral raise|front raise/.test(name))return "fly";
+    if(/face pull/.test(name))return "facepull";
+    if(/assisted pull-up|pull-up|pullup|hanging/.test(name))return "pullup";
+    if(pattern==="vertical-pull"||/lat pulldown|straight-arm cable pulldown/.test(name))return "pulldown";
+    if(pattern==="horizontal-pull"||/row|shrug/.test(name))return "row";
+    if(pattern==="vertical-press"||/shoulder press|overhead press|arnold press/.test(name))return "overhead";
+    if(/curl/.test(pattern)||/curl/.test(name))return "curl";
+    if(/pushdown|extension|kickback|dip/.test(pattern)||/pushdown|skull crusher|triceps extension|kickback|bench dip|assisted dip/.test(name))return "triceps";
+    if(pattern==="squat"||pattern==="single-leg"||/squat|lunge/.test(name))return "squat";
+    if(pattern==="knee-extension")return "legextension";
+    if(pattern==="knee-flexion")return "legcurl";
+    if(pattern==="hinge"||/deadlift|back extension/.test(name))return "hinge";
+    if(pattern==="hip-extension"||/hip thrust|glute bridge/.test(name))return "hipthrust";
+    if(pattern==="calf")return "calf";
+    if(pattern==="hip-abduction")return "abduction";
+    if(/dead bug/.test(name))return "deadbug";
+    if(/ab wheel|rollout/.test(name))return "rollout";
+    if(/plank/.test(name)||pattern==="anti-extension")return "plank";
+    if(pattern==="hip-flexion"||/knee raise|v-up/.test(name))return "kneeraise";
+    if(/woodchop|rotary torso/.test(name)||pattern==="anti-rotation")return "rotation";
+    if(pattern==="flexion"||/crunch|sit-up|bicycle|v-up/.test(name))return "crunch";
+    return plannerMovementKind(exercise);
+  }
+  function plannerExerciseDemoMarkup(exercise) {
+    const type=plannerExerciseDemoType(exercise);
+    const title=safe(exercise.name||"Exercise");
+    const scenes={
+      bench:"<path class='demo-equipment' d='M12 48 H79 M22 48 L18 60 M70 48 L76 60'/><circle class='demo-skin' cx='20' cy='38' r='5'/><path class='demo-body' d='M26 39 H58 L73 43 M57 39 L66 34'/><path class='demo-limb' d='M32 35 L37 23 L43 20 M47 35 L50 23 L55 20 M73 43 L84 48'/><g class='demo-bar'><path class='demo-equipment' d='M26 17 H68 M29 12 V22 M65 12 V22'/><circle class='demo-equipment-fill' cx='25' cy='17' r='4'/><circle class='demo-equipment-fill' cx='69' cy='17' r='4'/></g>",
+      pushup:"<g class='demo-moving-body'><circle class='demo-skin' cx='13' cy='28' r='5'/><path class='demo-body' d='M19 30 L55 37 L82 43'/><path class='demo-limb' d='M28 32 L31 47 L37 53 M52 37 L58 50 L65 54 M80 43 L89 52'/><path class='demo-equipment' d='M28 54 H40 M59 55 H70'/></g>",
+      fly:"<path class='demo-equipment' d='M12 48 H79 M22 48 L18 60 M70 48 L76 60'/><circle class='demo-skin' cx='20' cy='38' r='5'/><path class='demo-body' d='M26 39 H58 L73 43'/><g class='demo-fly-arms'><path class='demo-limb' d='M39 35 L29 24 L18 25 M49 35 L59 24 L70 25'/><circle class='demo-equipment-fill' cx='18' cy='25' r='3'/><circle class='demo-equipment-fill' cx='70' cy='25' r='3'/></g>",
+      facepull:"<circle class='demo-skin' cx='43' cy='15' r='5'/><path class='demo-body' d='M43 21 L43 43 L34 57 M43 43 L53 57'/><path class='demo-limb' d='M40 26 L31 33 L43 30 M46 26 L55 33 L43 30'/><path class='demo-equipment' d='M88 18 V48 M86 18 H93'/><path class='demo-cable' d='M88 25 L55 31'/><g class='demo-handle'><circle class='demo-equipment-fill' cx='55' cy='31' r='3'/></g>",
+      pulldown:"<path class='demo-equipment' d='M20 12 H78 M24 12 V17 M74 12 V17 M31 48 H67'/><circle class='demo-skin' cx='49' cy='22' r='5'/><path class='demo-body' d='M49 28 V44 M49 44 L39 51 M49 44 L59 51'/><path class='demo-limb' d='M43 30 L38 22 L38 16 M55 30 L60 22 L60 16'/><g class='demo-bar'><path class='demo-equipment' d='M30 16 H68'/><circle class='demo-equipment-fill' cx='30' cy='16' r='3'/><circle class='demo-equipment-fill' cx='68' cy='16' r='3'/></g><path class='demo-equipment' d='M33 51 H65'/>",
+      pullup:"<path class='demo-equipment' d='M19 10 H81 M24 10 V16 M76 10 V16'/><circle class='demo-skin' cx='50' cy='23' r='5'/><path class='demo-body' d='M50 29 V45 M50 45 L41 58 M50 45 L59 58'/><g class='demo-hanging-arms'><path class='demo-limb' d='M44 31 L35 21 L35 12 M56 31 L65 21 L65 12'/></g><path class='demo-equipment' d='M31 12 H69'/>",
+      row:"<path class='demo-equipment' d='M14 52 H50 M25 52 V59 M48 52 V59'/><circle class='demo-skin' cx='40' cy='16' r='5'/><g class='demo-hinge-body'><path class='demo-body' d='M40 22 L47 39 L69 43'/><path class='demo-limb' d='M44 30 L32 40 L24 42 M47 31 L58 39 L67 40'/><path class='demo-limb' d='M47 39 L40 52 L34 58 M47 39 L57 52 L64 58'/></g><path class='demo-cable' d='M89 40 H68'/><g class='demo-handle'><circle class='demo-equipment-fill' cx='68' cy='40' r='3'/></g>",
+      overhead:"<circle class='demo-skin' cx='50' cy='12' r='5'/><path class='demo-body' d='M50 18 V42 M50 42 L40 59 M50 42 L60 59'/><g class='demo-overhead-arms'><path class='demo-limb' d='M46 23 L37 13 L35 5 M54 23 L63 13 L65 5'/><circle class='demo-equipment-fill' cx='35' cy='5' r='3'/><circle class='demo-equipment-fill' cx='65' cy='5' r='3'/></g>",
+      raise:"<circle class='demo-skin' cx='50' cy='12' r='5'/><path class='demo-body' d='M50 18 V42 M50 42 L40 59 M50 42 L60 59'/><g class='demo-raise-arms'><path class='demo-limb' d='M46 23 L39 34 L35 42 M54 23 L61 34 L65 42'/><circle class='demo-equipment-fill' cx='35' cy='42' r='3'/><circle class='demo-equipment-fill' cx='65' cy='42' r='3'/></g>",
+      curl:"<circle class='demo-skin' cx='50' cy='12' r='5'/><path class='demo-body' d='M50 18 V42 M50 42 L40 59 M50 42 L60 59'/><path class='demo-limb' d='M46 23 L38 34 M54 23 L62 34'/><g class='demo-curl-arms'><path class='demo-limb' d='M38 34 L39 48 M62 34 L61 48'/><circle class='demo-equipment-fill' cx='39' cy='48' r='3'/><circle class='demo-equipment-fill' cx='61' cy='48' r='3'/></g>",
+      triceps:"<circle class='demo-skin' cx='50' cy='12' r='5'/><path class='demo-body' d='M50 18 V42 M50 42 L40 59 M50 42 L60 59'/><path class='demo-limb' d='M46 23 L37 30 M54 23 L63 30'/><g class='demo-triceps-arms'><path class='demo-limb' d='M37 30 L39 45 M63 30 L61 45'/><circle class='demo-equipment-fill' cx='39' cy='45' r='3'/><circle class='demo-equipment-fill' cx='61' cy='45' r='3'/></g>",
+      squat:"<circle class='demo-skin' cx='50' cy='10' r='5'/><g class='demo-squat-body'><path class='demo-body' d='M50 16 V34'/><path class='demo-limb' d='M46 22 L37 31 L32 37 M54 22 L63 31 L68 37 M50 34 L39 44 L34 58 M50 34 L61 44 L66 58'/><path class='demo-equipment' d='M25 17 H75 M29 13 V21 M71 13 V21'/></g>",
+      hinge:"<circle class='demo-skin' cx='50' cy='10' r='5'/><g class='demo-hinge-body'><path class='demo-body' d='M50 16 L59 38'/><path class='demo-limb' d='M53 22 L42 30 L34 35 M57 24 L69 31 L75 34 M59 38 L43 47 L39 59 M59 38 L70 48 L73 59'/><path class='demo-equipment' d='M27 39 H76 M31 35 V43 M72 35 V43'/></g>",
+      legextension:"<path class='demo-equipment' d='M20 42 H65 M28 42 V57 M60 42 V57 M63 35 V49'/><circle class='demo-skin' cx='37' cy='12' r='5'/><path class='demo-body' d='M37 18 L42 35 L54 40'/><path class='demo-limb' d='M38 22 L28 31 L27 39 M42 35 L53 43'/><g class='demo-lower-leg'><path class='demo-limb' d='M53 43 L72 50 L85 50'/><circle class='demo-equipment-fill' cx='73' cy='50' r='3'/></g>",
+      legcurl:"<path class='demo-equipment' d='M15 39 H78 M21 39 V54 M70 39 V54'/><circle class='demo-skin' cx='23' cy='27' r='5'/><path class='demo-body' d='M29 29 L55 36'/><path class='demo-limb' d='M30 31 L33 41 L37 51 M54 36 L69 41'/><g class='demo-curl-leg'><path class='demo-limb' d='M69 41 L84 35 L91 37'/></g>",
+      hipthrust:"<path class='demo-equipment' d='M12 47 H43 M18 47 V59 M40 47 V59'/><circle class='demo-skin' cx='16' cy='40' r='5'/><g class='demo-hip-body'><path class='demo-body' d='M22 41 L45 38 L61 44'/><path class='demo-limb' d='M58 44 L73 48 L80 58 M48 39 L58 28'/></g><path class='demo-equipment' d='M42 36 H62'/><circle class='demo-equipment-fill' cx='42' cy='36' r='3'/><circle class='demo-equipment-fill' cx='62' cy='36' r='3'/>",
+      calf:"<circle class='demo-skin' cx='50' cy='11' r='5'/><g class='demo-calf-body'><path class='demo-body' d='M50 17 V40'/><path class='demo-limb' d='M46 23 L38 34 L38 39 M54 23 L62 34 L62 39 M50 40 L43 55 L39 59 M50 40 L57 55 L61 59'/><path class='demo-equipment' d='M32 60 H68'/></g>",
+      crunch:"<path class='demo-equipment' d='M14 53 H85'/><circle class='demo-skin' cx='23' cy='45' r='5'/><g class='demo-crunch-body'><path class='demo-body' d='M29 46 L49 47 L66 48'/><path class='demo-limb' d='M65 48 L78 54 L82 59 M50 47 L57 56 L62 59 M31 46 L36 38 L43 37'/></g>",
+      plank:"<path class='demo-equipment' d='M8 57 H92'/><g class='demo-plank-body'><circle class='demo-skin' cx='13' cy='30' r='5'/><path class='demo-body' d='M19 32 L54 39 L81 44'/><path class='demo-limb' d='M27 34 L29 50 L36 56 M54 39 L59 51 L65 56 M80 44 L89 55'/></g>",
+      deadbug:"<path class='demo-equipment' d='M10 52 H90'/><circle class='demo-skin' cx='18' cy='43' r='5'/><path class='demo-body' d='M24 44 H55'/><g class='demo-deadbug-arms'><path class='demo-limb' d='M30 42 L27 25 L22 20 M39 42 L42 26 L48 21'/></g><g class='demo-deadbug-legs'><path class='demo-limb' d='M54 44 L70 29 L78 25 M54 44 L68 51 L80 50'/></g>",
+      rollout:"<path class='demo-equipment' d='M12 56 H88'/><circle class='demo-skin' cx='22' cy='30' r='5'/><g class='demo-roll-body'><path class='demo-body' d='M28 32 L53 39 L73 43'/><path class='demo-limb' d='M34 34 L29 48 L25 55 M53 39 L59 49 L63 55 M72 43 L82 48'/><circle class='demo-equipment-fill' cx='84' cy='51' r='5'/></g>",
+      kneeraise:"<path class='demo-equipment' d='M20 8 H80 M25 8 V15 M75 8 V15'/><circle class='demo-skin' cx='50' cy='20' r='5'/><path class='demo-body' d='M50 26 V42'/><path class='demo-hanging-arms demo-limb' d='M46 28 L35 17 L35 9 M54 28 L65 17 L65 9'/><g class='demo-raise-knees'><path class='demo-limb' d='M50 42 L42 52 L34 46 M50 42 L58 52 L66 46'/></g>",
+      rotation:"<circle class='demo-skin' cx='50' cy='11' r='5'/><g class='demo-rotation-body'><path class='demo-body' d='M50 17 V42'/><path class='demo-limb' d='M46 23 L33 31 L29 39 M54 23 L67 31 L71 39 M50 42 L42 58 M50 42 L58 58'/><path class='demo-equipment' d='M25 38 H75'/></g>",
+      pullover:"<path class='demo-equipment' d='M12 48 H82 M20 48 V59 M76 48 V59'/><circle class='demo-skin' cx='19' cy='39' r='5'/><path class='demo-body' d='M25 40 H57 L74 44'/><g class='demo-pullover-arms'><path class='demo-limb' d='M42 35 L50 22 L60 18 M50 35 L59 22 L67 18'/></g><circle class='demo-equipment-fill' cx='65' cy='16' r='4'/>",
+      abduction:"<circle class='demo-skin' cx='50' cy='11' r='5'/><path class='demo-body' d='M50 17 V39'/><path class='demo-limb' d='M46 23 L38 32 L37 39 M54 23 L62 32 L63 39'/><g class='demo-abduction-legs'><path class='demo-limb' d='M50 39 L43 50 L42 60 M50 39 L57 50 L58 60'/></g>"
+    };
+    return "<span class='planner-exercise-demo demo-"+type+"' role='img' aria-label='Animated form guide for "+title+"' title='"+title+" movement demo'><svg viewBox='0 0 100 68' focusable='false' aria-hidden='true' xmlns='http://www.w3.org/2000/svg'><path class='demo-floor' d='M5 62 H95'/>"+(scenes[type]||scenes.curl)+"</svg></span>";
+  }
   function plannerExerciseVisualPairMarkup(exercise) {
-    const kind=plannerMovementKind(exercise);
-    const labels={press:"PUSH",pull:"PULL",raise:"RAISE",arms:"ARMS",legs:"LOWER BODY",core:"CORE"};
-    return "<span class='planner-motion-chip'>"+safe(labels[kind]||"MOVEMENT")+"</span>";
+    return plannerExerciseDemoMarkup(exercise);
   }
   let plannerWeekIndex=0;
   function plannerWeekStart(date=new Date()) {const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
@@ -740,7 +799,7 @@
     const cards=week.days.map(day=>{
       const exercises=day.exercises.map(exercise=>{
         const previous=previousExercise(exercise.name,day.date);
-        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><strong>"+safe(exercise.name)+"</strong>"+plannerExerciseVisualPairMarkup(exercise)+"<span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
+        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><div class='planner-exercise-heading'><strong>"+safe(exercise.name)+"</strong>"+plannerExerciseVisualPairMarkup(exercise)+"</div><span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
       }).join("");
       const status=day.status==="completed"?"Completed":day.status==="skipped"?"Skipped":"Planned";
       return "<article class='planner-day-card'><div class='planner-day-head'><div><span class='planner-day-date'>"+safe(day.day)+" · "+prettyDate(day.date,{day:"numeric",month:"short"})+"</span><h3>"+safe(day.title)+"</h3><small>"+day.exercises.length+" exercises · "+safe(state.workoutPlanner.config.sessionMinutes)+" min target</small></div><span class='planner-status "+safe(day.status)+"'>"+status+"</span></div><div class='planner-exercise-list'>"+(exercises||"<p class='small-note'>No exercises match the current equipment profile. Update gym equipment preferences.</p>")+"</div><div class='planner-day-actions'><button class='btn btn-primary btn-small' data-action='start-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>"+(day.status==="completed"?"Train again":"Start this workout")+"</button>"+(day.status!=="completed"?"<button class='btn btn-ghost btn-small' data-action='skip-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>Mark skipped</button>":"")+"</div></article>";
