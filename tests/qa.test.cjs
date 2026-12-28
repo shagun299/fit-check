@@ -156,9 +156,11 @@ test("every planner exercise has a built-in illustration and animation fallback"
 });
 
 test("workout tab has a complete mode panel and guarded route rendering", () => {
-  const mode = app.match(/function\\s+renderWorkoutModePanel\\s*\\(\\)\\s*\\{([\\s\\S]*?)\\n\\s*\\}\\s*function\\s+renderWorkouts/);
+  const modeStart = app.indexOf("function renderWorkoutModePanel() {");
+  const modeEnd = app.indexOf("function renderWorkouts()", modeStart);
+  const mode = app.slice(modeStart, modeEnd);
   assert.ok(mode, "Workout mode panel function must exist");
-  assert.match(mode[1], /return\\s+"/, "Workout mode panel must render real content");
+  assert.ok(mode.includes("return \"<section class='panel workout-mode-panel'"), "Workout mode panel must render real content");
   assert.ok(app.includes("const clickTarget=event.target&&event.target.nodeType===1?event.target:event.target?.parentElement"));
   assert.ok(app.includes('viewRoot.innerHTML=(currentPage!=="workouts"?renderLiveWorkoutMiniBar():"")+views[currentPage]()'));
   assert.ok(app.includes('data-action=\'reload-app\''));
