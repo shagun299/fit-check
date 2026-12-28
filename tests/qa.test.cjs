@@ -215,6 +215,15 @@ test("all navigation destinations have a page renderer", () => {
   }
 });
 
+test("workout plan buttons are not intercepted by the page host route marker", () => {
+  assert.ok(app.includes('clickTarget?.closest?.("a[data-page],button[data-page]")'));
+  assert.ok(app.includes("viewRoot.dataset.page=currentPage;"));
+  assert.doesNotMatch(app, /clickTarget\?\.closest\?\.\("\[data-page\]"\)/);
+  const action = app.indexOf('if(action==="generate-workout-plan")');
+  assert.ok(action >= 0, "Build my plan must have a delegated action");
+  assert.match(app.slice(action, action + 140), /event\.preventDefault\(\);generateWorkoutPlan\(\);return;/);
+});
+
 test("every rendered data-action has a delegated click handler", () => {
   const actions = new Set(
     [...app.matchAll(/data-action=["']([^"']+)["']/g)].map((match) => match[1])
