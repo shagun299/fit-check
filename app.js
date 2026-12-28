@@ -1528,7 +1528,6 @@
   }
 
   document.addEventListener("click",event=>{
-    const clickStart = Date.now();
     try {
     const clickTarget=event.target&&event.target.nodeType===1?event.target:event.target?.parentElement;
     const page=clickTarget?.closest?.("[data-page]");
@@ -1615,9 +1614,10 @@
     if(action==="clear-data"&&confirm("Clear all FitCheck records from this browser? Export a backup first if you may need these records.")){state=clone(STARTER);saveState();render();toast("Local FitCheck data cleared.");}
   
     } catch(error) {
-      console.error("FitCheck click action failed:",action,error);
+      const failedAction=event.target?.closest?.("[data-action]")?.dataset?.action||"that action";
+      console.error("FitCheck click action failed:",failedAction,error);
       const reason=String(error&&error.message||"Please try again.").replace(/\s+/g," ").slice(0,120);
-      toast("Couldn't complete "+String(action||"that action").replace(/-/g," ")+". "+reason);
+      toast("Couldn't complete "+String(failedAction).replace(/-/g," ")+". "+reason);
     }
 });
 
@@ -1640,7 +1640,7 @@
     if(id==="targets-form"){event.preventDefault();saveTargets(event.target);}
   
     } catch(error) {
-      console.error("FitCheck form submission failed:",id,error);
+      console.error("FitCheck form submission failed:",event.target&&event.target.id,error);
       const reason=String(error&&error.message||"Please check the form and try again.").replace(/\s+/g," ").slice(0,120);
       toast("Couldn't save this form. "+reason);
     }
