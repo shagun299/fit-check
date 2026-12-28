@@ -145,6 +145,16 @@ test("service-worker precache contains existing assets and exact versioned URLs"
   }
 });
 
+test("every planner exercise has a built-in illustration and animation fallback", () => {
+  assert.ok(app.includes("function plannerMovementKind(exercise)"));
+  assert.ok(app.includes("function plannerExerciseGuideSvg(exercise,animated=false)"));
+  assert.ok(app.includes("plannerExerciseGuideSvg(exercise,false)"));
+  assert.ok(app.includes("plannerExerciseGuideSvg(exercise,true)"));
+  assert.ok(app.includes("this.nextElementSibling.hidden=false"));
+  assert.doesNotMatch(app, /Exercise illustration unavailable|Animation unavailable/);
+  assert.ok(minimalCss.includes(".planner-exercise-visual .planner-motion-svg"));
+});
+
 test("all navigation destinations have a page renderer", () => {
   const views = app.match(/const\s+views\s*=\s*\{([\s\S]*?)\};/);
   assert.ok(views, "Page renderer map must exist");
