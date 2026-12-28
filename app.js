@@ -96,7 +96,61 @@
   }
   function normaliseWorkoutPlanner(value) {
     const defaults=clone(STARTER.workoutPlanner),incoming=value&&typeof value==="object"?value:{};
-    return {...defaults,...incoming,config:{...defaults.config,...(incoming.config||{})},activePlan:incoming.activePlan&&Array.isArray(incoming.activePlan.weeks)?incoming.activePlan:null};
+    const rawPlan=incoming.activePlan&&Array.isArray(incoming.activePlan.weeks)?incoming.activePlan:null;
+    const activePlan=rawPlan?{...rawPlan,weeks:rawPlan.weeks.filter(week=>week&&typeof week==="object").map(week=>({
+      ...week,
+      days:(Array.isArray(week.days)?week.days:[]).filter(day=>day&&typeof day==="object").map(day=>({
+        ...day,
+        exercises:(Array.isArray(day.exercises)?day.exercises:[]).filter(exercise=>exercise&&typeof exercise==="object").map(exercise=>({
+          ...exercise,
+          name:String(exercise.name||"Exercise").slice(0,70),
+          sets:Math.max(1,Math.min(12,num(exercise.sets)||3)),
+          muscle:String(exercise.muscle||day.focus||"Full body")
+        }))
+      }))
+    }))}:null;
+    const rawConfig=incoming.config&&typeof incoming.config==="object"?incoming.config:{};
+    return {
+      ...defaults,...incoming,
+      config:{
+        ...defaults.config,...rawConfig,
+        trainingDays:Array.isArray(rawConfig.trainingDays)?rawConfig.trainingDays.filter(day=>PLANNER_DAYS.includes(day)):defaults.config.trainingDays.slice(),
+        equipment:Array.isArray(rawConfig.equipment)?rawConfig.equipment.filter(item=>PLANNER_EQUIPMENT.some(option=>option[0]===item)):defaults.config.equipment.slice(),
+        dayMuscles:rawConfig.dayMuscles&&typeof rawConfig.dayMuscles==="object"&&!Array.isArray(rawConfig.dayMuscles)?{...defaults.config.dayMuscles,...rawConfig.dayMuscles}:{...defaults.config.dayMuscles}
+      },
+      activePlan
+    };
+  }
+  function normaliseWorkoutHistory(value) {
+    if(!Array.isArray(value))return [];
+    return value.filter(workout=>workout&&typeof workout==="object"&&!Array.isArray(workout)).map(workout=>({
+      ...workout,
+      id:String(workout.id||makeId()),
+      name:String(workout.name||"Workout").slice(0,60),
+      muscle:String(workout.muscle||"Training"),
+      date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(workout.date||""))?String(workout.date):dateKey(),
+      duration:Math.max(0,Math.min(600,num(workout.duration))),
+      exercises:(Array.isArray(workout.exercises)?workout.exercises:[]).filter(exercise=>exercise&&typeof exercise==="object"&&!Array.isArray(exercise)).map(exercise=>({
+        ...exercise,
+        name:String(exercise.name||"Exercise").slice(0,70),
+        setDetails:Array.isArray(exercise.setDetails)?exercise.setDetails.filter(set=>set&&typeof set==="object"&&!Array.isArray(set)):exercise.setDetails
+      }))
+    }));
+  }
+  function normaliseActiveWorkout(value) {
+    if(!value||typeof value!=="object"||!Array.isArray(value.exercises))return null;
+    const exercises=value.exercises.filter(exercise=>exercise&&typeof exercise==="object"&&!Array.isArray(exercise)).map(exercise=>{
+      const rawSets=Array.isArray(exercise.sets)?exercise.sets:normaliseSets(exercise);
+      const sets=rawSets.filter(set=>set&&typeof set==="object"&&!Array.isArray(set)).slice(0,30).map(set=>({
+        reps:clamp(num(set.reps)||12,1,200),
+        weight:clamp(num(set.weight),0,500),
+        rpe:clamp(num(set.rpe),0,10),
+        done:Boolean(set.done)
+      }));
+      return {...exercise,name:String(exercise.name||"Exercise").slice(0,70),sets};
+    }).filter(exercise=>exercise.sets.length);
+    if(!exercises.length)return null;
+    return {...value,name:String(value.name||"Training session").slice(0,60),muscle:String(value.muscle||"Full body"),startedAt:num(value.startedAt)||Date.now(),date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.date||""))?String(value.date):dateKey(),exercises};
   }
   function loadState() {
     try {
@@ -108,7 +162,8 @@
         profile: (()=>{const p={...STARTER.profile,...(parsed.profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;return p;})(),
         targets: {...STARTER.targets,...(parsed.targets || {})},
         meals: Array.isArray(parsed.meals) ? parsed.meals : [],
-        workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
+        workouts: normaliseWorkoutHistory(parsed.workouts),
+        activeWorkout: normaliseActiveWorkout(parsed.activeWorkout),
         weighIns: Array.isArray(parsed.weighIns) ? parsed.weighIns : [],
         waterByDate: parsed.waterByDate || {},
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
@@ -290,10 +345,10 @@
     }).join("")+"</div>";
   }
   function normaliseSets(exercise) {
-    if(exercise.performanceNotRecorded) return [];
-    if(Array.isArray(exercise.setDetails)&&exercise.setDetails.length) return exercise.setDetails.map(s=>({reps:num(s.reps),weight:num(s.weight),rpe:num(s.rpe)}));
+    if(!exercise||typeof exercise!=="object"||exercise.performanceNotRecorded)return [];
+    if(Array.isArray(exercise.setDetails)&&exercise.setDetails.length) return exercise.setDetails.filter(set=>set&&typeof set==="object").map(set=>({reps:num(set.reps),weight:num(set.weight),rpe:num(set.rpe)}));
     const reps=String(exercise.reps||"12").split(/[\\/,]/).map(x=>num(x.trim())).filter(Boolean);
-    const count=Math.max(1,num(exercise.sets)||3);
+    const count=Math.max(1,Math.min(30,num(exercise.sets)||3));
     return Array.from({length:count},(_,i)=>({reps:reps[i]||reps[reps.length-1]||12,weight:num(exercise.load),rpe:0}));
   }
   function previousExercise(name,beforeDate) {
@@ -830,7 +885,7 @@
 
   function renderWorkoutModePanel() {
     const last=state.workouts.slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""))[0];
-
+    return "<section class='panel workout-mode-panel'><div class='panel-head'><div><span class='eyebrow'>SMART WORKOUT MODE</span><h2>Ready for your next session?</h2><div class='panel-sub'>Start fresh, repeat your last session or continue with a live workout.</div></div></div><div class='heading-actions'><button class='btn btn-primary btn-small' data-action='start-quick-workout'>＋ Start a workout</button>"+(last?"<button class='btn btn-secondary btn-small' data-action='repeat-last-workout'>Repeat last session</button><button class='btn btn-ghost btn-small' data-action='start-last-live'>Start last session live ↗</button>":"<span class='small-note'>Your last logged session will appear here once you save a workout.</span>")+"</div></section>";
   }
 
   function renderWorkouts() {
@@ -1121,7 +1176,15 @@
     const themeButton=$("#theme-toggle");
     if(themeButton){themeButton.textContent="◐";themeButton.title="Cycle color theme · current: "+themeOption(state.theme).name;themeButton.setAttribute("aria-label",themeButton.title);}
     const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,habits:renderHabits,reminders:renderReminders,settings:renderSettings,ai:()=>window.FitCheckAI?.renderPage?.() || "<section class='panel'>AI Coach is loading. Please try again.</section>"};
-    $("#view-root").innerHTML=(currentPage!=="workouts"?renderLiveWorkoutMiniBar():"")+views[currentPage]();
+    const viewRoot=$("#view-root");
+    try {
+      viewRoot.innerHTML=(currentPage!=="workouts"?renderLiveWorkoutMiniBar():"")+views[currentPage]();
+      viewRoot.dataset.page=currentPage;
+    } catch(error) {
+      console.error("FitCheck page render failed:",currentPage,error);
+      viewRoot.dataset.page=currentPage;
+      viewRoot.innerHTML="<section class='panel page-render-error' role='alert'><span class='eyebrow'>FITCHECK · RECOVERY</span><h2>This section couldn't load</h2><p>Your saved records have not been deleted. Refresh the app and try again.</p><div class='heading-actions'><button class='btn btn-primary btn-small' data-action='reload-app'>Reload FitCheck</button><button class='btn btn-ghost btn-small' data-page='dashboard'>Go to overview</button></div></section>";
+    }
     updateConnectionState();
     if(currentPage==="settings" && window.FitCheckCloud && window.FitCheckCloud.refreshStatus) window.FitCheckCloud.refreshStatus();
   }
@@ -1285,7 +1348,8 @@
           profile:{...STARTER.profile,...(d.profile||{})},
           targets:{...STARTER.targets,...(d.targets||{})},
           meals:Array.isArray(d.meals)?d.meals:[],
-          workouts:Array.isArray(d.workouts)?d.workouts:[],
+          workouts:normaliseWorkoutHistory(d.workouts),
+          activeWorkout:normaliseActiveWorkout(d.activeWorkout),
           weighIns:Array.isArray(d.weighIns)?d.weighIns:[],
           waterByDate:d.waterByDate||{},
           reminders:Array.isArray(d.reminders)?d.reminders:[],
@@ -1384,9 +1448,20 @@
   }
 
   document.addEventListener("click",event=>{
-    const page=event.target.closest("[data-page]");
-    if(page){event.preventDefault();currentPage=page.dataset.page;render();setSidebarOpen(false);window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return;}
-    const button=event.target.closest("[data-action]");
+    const clickTarget=event.target&&event.target.nodeType===1?event.target:event.target?.parentElement;
+    const page=clickTarget?.closest?.("[data-page]");
+    if(page){
+      const destination=page.dataset.page;
+      if(["dashboard","workouts","nutrition","progress","habits","reminders","settings","ai"].includes(destination)){
+        event.preventDefault();
+        currentPage=destination;
+        render();
+        setSidebarOpen(false);
+        window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+      }
+      return;
+    }
+    const button=clickTarget?.closest?.("[data-action]");
     if(!button)return;
     const action=button.dataset.action,id=button.dataset.id;
     if(action==="add-meal")openModal("Log a meal",mealForm());
@@ -1450,6 +1525,7 @@
     if(action==="rest-reset"){stopRestTimer();restRemaining=restPreset;updateRestTimer();}
     if(action==="set-theme"){state.theme=normalizeTheme(button.dataset.theme);saveState();render();toast(themeOption(state.theme).name+" theme enabled.");}
     if(action==="toggle-theme")cycleTheme();
+    if(action==="reload-app")window.location.reload();
     if(action==="export-data")exportData();
     if(action==="import-data")$("#import-file").click();
     if(action==="clear-data"&&confirm("Clear all FitCheck records from this browser? Export a backup first if you may need these records.")){state=clone(STARTER);saveState();render();toast("Local FitCheck data cleared.");}
@@ -1663,7 +1739,7 @@
     getEmptyState:()=>clone(STARTER),
     addAIEntries:addAIEntries,
     undoLastAIEntries:undoLastAIEntries,
-    applyCloudState:incoming=>{const p={...STARTER.profile,...((incoming||{}).profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...(incoming||{}),profile:p,targets:{...STARTER.targets,...((incoming||{}).targets||{})},theme:normalizeTheme(incoming?.theme)};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
+    applyCloudState:incoming=>{const data=incoming&&typeof incoming==="object"?incoming:{},p={...STARTER.profile,...(data.profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...data,profile:p,targets:{...STARTER.targets,...(data.targets||{})},workouts:normaliseWorkoutHistory(data.workouts),activeWorkout:normaliseActiveWorkout(data.activeWorkout),workoutPlanner:normaliseWorkoutPlanner(data.workoutPlanner),theme:normalizeTheme(data.theme)};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
     notify:toast,
     openSettings:()=>{currentPage="settings";render();},
     previewAIEntries:actions=>{
