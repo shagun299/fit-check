@@ -151,6 +151,8 @@ test("workout planner avoids automatic media and defers heavy workout views", ()
   const visualEnd = app.indexOf("let plannerWeekIndex", visualStart);
   const visual = app.slice(visualStart, visualEnd);
   assert.ok(visual.includes("function plannerExerciseDemoMarkup(exercise)"));
+  assert.ok(visual.includes("function plannerExerciseDemoCue(exercise)"));
+  assert.ok(visual.includes("Pull toward the ribs without shrugging."));
   assert.ok(visual.includes("<span class='planner-exercise-demo demo-"));
   assert.ok(visual.includes("plannerExerciseDemoMarkup(exercise)"));
   assert.doesNotMatch(visual, /plannerExerciseImageMarkup|plannerExerciseAnimationMarkup/);
