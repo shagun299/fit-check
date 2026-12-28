@@ -676,10 +676,14 @@
     const pattern=String(exercise.pattern||"").toLowerCase();
     if(/push[- ]?up|diamond push/.test(name))return "pushup";
     if(/pullover/.test(name))return "pullover";
-    if(/bench press|chest press|floor press/.test(name))return "bench";
-    if(/pec deck|chest fly|cable fly|rear-delt|lateral-raise|front-delt|upright-row/.test(pattern)||/fly|lateral raise|front raise/.test(name))return "fly";
+    if(/horizontal-press|incline-press|decline-press/.test(pattern)||/bench press|chest press|floor press/.test(name))return "bench";
+
+    if(/upright-row/.test(pattern)||/upright row|shrug/.test(name))return "row";
+    if(/pec deck|chest fly|cable fly|rear-delt/.test(pattern)||/fly/.test(name))return "fly";
+    if(/lateral-raise|front-delt/.test(pattern)||/lateral raise|front raise/.test(name))return "raise";
     if(/face pull/.test(name))return "facepull";
-    if(/assisted pull-up|pull-up|pullup|hanging/.test(name))return "pullup";
+    if(/assisted pull-up|pull-up|pullup/.test(name))return "pullup";
+    if(/knee raise|captain.s chair/.test(name)||pattern==="hip-flexion")return "kneeraise";
     if(pattern==="vertical-pull"||/lat pulldown|straight-arm cable pulldown/.test(name))return "pulldown";
     if(pattern==="horizontal-pull"||/row|shrug/.test(name))return "row";
     if(pattern==="vertical-press"||/shoulder press|overhead press|arnold press/.test(name))return "overhead";
