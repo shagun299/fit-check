@@ -155,6 +155,27 @@ test("every planner exercise has a built-in illustration and animation fallback"
   assert.ok(minimalCss.includes(".planner-exercise-visual .planner-motion-svg"));
 });
 
+test("workout tab has a complete mode panel and guarded route rendering", () => {
+  const mode = app.match(/function\\s+renderWorkoutModePanel\\s*\\(\\)\\s*\\{([\\s\\S]*?)\\n\\s*\\}\\s*function\\s+renderWorkouts/);
+  assert.ok(mode, "Workout mode panel function must exist");
+  assert.match(mode[1], /return\\s+"/, "Workout mode panel must render real content");
+  assert.ok(app.includes("const clickTarget=event.target&&event.target.nodeType===1?event.target:event.target?.parentElement"));
+  assert.ok(app.includes('viewRoot.innerHTML=(currentPage!=="workouts"?renderLiveWorkoutMiniBar():"")+views[currentPage]()'));
+  assert.ok(app.includes('data-action=\'reload-app\''));
+  assert.ok(app.includes('if(action==="reload-app")window.location.reload()'));
+});
+
+test("saved and cloud workout data is normalized before the workout page renders", () => {
+  assert.ok(app.includes("function normaliseWorkoutHistory(value)"));
+  assert.ok(app.includes("function normaliseActiveWorkout(value)"));
+  assert.ok(app.includes("workouts: normaliseWorkoutHistory(parsed.workouts)"));
+  assert.ok(app.includes("activeWorkout: normaliseActiveWorkout(parsed.activeWorkout)"));
+  assert.ok(app.includes("workouts:normaliseWorkoutHistory(data.workouts)"));
+  assert.ok(app.includes("activeWorkout:normaliseActiveWorkout(data.activeWorkout)"));
+  assert.ok(app.includes("activePlan?{...rawPlan,weeks:rawPlan.weeks.filter"));
+  assert.ok(app.includes("exercise.setDetails.filter(set=>set&&typeof set===\"object\")"));
+});
+
 test("all navigation destinations have a page renderer", () => {
   const views = app.match(/const\s+views\s*=\s*\{([\s\S]*?)\};/);
   assert.ok(views, "Page renderer map must exist");
