@@ -170,7 +170,7 @@ test("every exercise in the planner has a curated RepDB pose pair and instructio
   assert.ok(demos && Object.keys(demos).length >= 130, "Planner demos must cover its full exercise catalogue");
   const catalogStart = app.indexOf("const PLANNER_CATALOG=");
   const catalogEnd = app.indexOf("const PLANNER_EXERCISE_IMAGES", catalogStart);
-  const names = [...app.slice(catalogStart, catalogEnd).matchAll(/\\["([^"]+)\\",\\s*"[a-z]+",\\s*"[a-z-]+"\\]/g)].map(match => match[1]);
+  const names = [...app.slice(catalogStart, catalogEnd).matchAll(/\["([^"]+)",\s*"[a-z]+",\s*"[a-z-]+"\]/g)].map(match => match[1]);
   const missing = names.filter(name => !demos[name]);
   assert.deepEqual(missing, [], "Missing visual guide for: " + missing.join(", "));
   for (const [name, demo] of Object.entries(demos)) {
@@ -178,7 +178,7 @@ test("every exercise in the planner has a curated RepDB pose pair and instructio
     assert.ok(demo.peak || demo.main, name + " must have a movement or hold image");
     assert.ok(Array.isArray(demo.steps) && demo.steps.length > 0, name + " must have instructions");
     for (const path of [demo.start, demo.peak, demo.main].filter(Boolean)) {
-      assert.match(path, /^images\\/flat\\/[a-z0-9-]+-(?:start|peak|main)\\.webp$/);
+      assert.match(path, /^images\/flat\/[a-z0-9-]+-(?:start|peak|main)\.webp$/);
     }
   }
 });
