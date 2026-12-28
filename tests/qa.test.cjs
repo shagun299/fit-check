@@ -174,8 +174,8 @@ test("saved and cloud workout data is normalized before the workout page renders
   assert.ok(app.includes("activeWorkout: normaliseActiveWorkout(parsed.activeWorkout)"));
   assert.ok(app.includes("workouts:normaliseWorkoutHistory(data.workouts)"));
   assert.ok(app.includes("activeWorkout:normaliseActiveWorkout(data.activeWorkout)"));
-  assert.ok(app.includes("activePlan?{...rawPlan,weeks:rawPlan.weeks.filter"));
-  assert.ok(app.includes("exercise.setDetails.filter(set=>set&&typeof set===\"object\")"));
+  assert.ok(app.includes("const activePlan=rawPlan?{...rawPlan,weeks:rawPlan.weeks.filter"));
+  assert.ok(app.includes("exercise.setDetails.filter(set=>set&&typeof set===\"object\"&&!Array.isArray(set))"));
 });
 
 test("all navigation destinations have a page renderer", () => {
