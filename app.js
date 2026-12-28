@@ -786,12 +786,12 @@
   }
   function renderAdaptiveWorkoutPlanner() {
     const planner=state.workoutPlanner||normaliseWorkoutPlanner(null),config=planner.config||STARTER.workoutPlanner.config,plan=planner.activePlan;
-    let content="<div class='planner-empty'><div class='planner-empty-icon'>✳</div><h3>Your next 8 weeks, planned</h3><p>Choose your training days, split and available gym equipment. FitCheck builds a week-by-week plan with muscle-focused exercise rotation and equipment-aware alternatives.</p><button class='btn btn-primary btn-small' data-action='generate-workout-plan'>Generate my 8-week plan</button></div>";
+    let content="<div class='planner-empty'><div class='planner-empty-icon'>✳</div><h3>Your next 8 weeks, planned</h3><p>Choose your training days, split and available gym equipment. FitCheck builds a week-by-week plan with muscle-focused exercise rotation and equipment-aware alternatives.</p><button type='button' class='btn btn-primary btn-small' data-action='generate-workout-plan'>Generate my 8-week plan</button></div>";
     if(plan&&Array.isArray(plan.weeks)&&plan.weeks.length){plannerWeekIndex=clamp(plannerWeekIndex,0,plan.weeks.length-1);const week=plan.weeks[plannerWeekIndex];
       const tabs=plan.weeks.map((item,i)=>"<button class='planner-week-tab "+(i===plannerWeekIndex?"active":"")+"' data-action='select-planner-week' data-week-index='"+i+"'><span>W"+item.number+"</span><small>"+(item.days.some(x=>x.status==="completed")?item.days.filter(x=>x.status==="completed").length+"/"+item.days.length:"Plan")+"</small></button>").join("");
       content="<div class='planner-week-nav'><button class='icon-button' data-action='planner-week-prev' "+(plannerWeekIndex===0?"disabled":"")+" aria-label='Previous week'>‹</button><div class='planner-week-tabs'>"+tabs+"</div><button class='icon-button' data-action='planner-week-next' "+(plannerWeekIndex===plan.weeks.length-1?"disabled":"")+" aria-label='Next week'>›</button></div>"+renderPlannerWeek(week,plannerWeekIndex);
     }
-    return "<section class='panel adaptive-workout-planner'><div class='planner-main-head'><div><span class='eyebrow'>FITCHECK · ADAPTIVE WORKOUT PLANNER</span><h2>Plan your next training cycle</h2><p>Eight weeks of muscle-focused exercise rotation, your gym equipment and workout-history cues.</p></div><div class='planner-head-actions'><span class='tag'>8-WEEK CYCLE</span><button class='btn btn-secondary btn-small' data-action='generate-workout-plan'>"+(plan?"Regenerate plan":"Build my plan")+" ✦</button></div></div>"+plannerPreferencesMarkup(config)+(plan?"<div class='planner-active-plan'><div class='planner-plan-meta'><span><b>Current plan</b> · Starts "+prettyDate(plan.startDate,{day:"numeric",month:"short",year:"numeric"})+"</span><span>"+plan.weeks.length+" weeks · "+safe(config.splitStyle==="automatic"?"Automatic split":"Custom split")+"</span></div>"+content+"</div>":content)+renderPlannerSmartReview()+"<p class='planner-footnote'>The planner uses saved preferences and workout-history cues. Exercise variation is for training variety, not a requirement to change every movement; repeat a movement when you need a consistent strength comparison.</p></section>";
+    return "<section class='panel adaptive-workout-planner'><div class='planner-main-head'><div><span class='eyebrow'>FITCHECK · ADAPTIVE WORKOUT PLANNER</span><h2>Plan your next training cycle</h2><p>Eight weeks of muscle-focused exercise rotation, your gym equipment and workout-history cues.</p></div><div class='planner-head-actions'><span class='tag'>8-WEEK CYCLE</span><button type='button' class='btn btn-secondary btn-small' data-action='generate-workout-plan'>"+(plan?"Regenerate plan":"Build my plan")+" ✦</button></div></div>"+plannerPreferencesMarkup(config)+(plan?"<div class='planner-active-plan'><div class='planner-plan-meta'><span><b>Current plan</b> · Starts "+prettyDate(plan.startDate,{day:"numeric",month:"short",year:"numeric"})+"</span><span>"+plan.weeks.length+" weeks · "+safe(config.splitStyle==="automatic"?"Automatic split":"Custom split")+"</span></div>"+content+"</div>":content)+renderPlannerSmartReview()+"<p class='planner-footnote'>The planner uses saved preferences and workout-history cues. Exercise variation is for training variety, not a requirement to change every movement; repeat a movement when you need a consistent strength comparison.</p></section>";
   }
   function saveWorkoutPlannerPreferences() {
     const form=$("#workout-plan-config");if(!form)return false;const config=plannerConfigFromForm(form);
@@ -1535,7 +1535,7 @@
   document.addEventListener("click",event=>{
     try {
     const clickTarget=event.target&&event.target.nodeType===1?event.target:event.target?.parentElement;
-    const page=clickTarget?.closest?.("[data-page]");
+    const page=clickTarget?.closest?.("a[data-page],button[data-page]");
     if(page){
       const destination=page.dataset.page;
       if(["dashboard","workouts","nutrition","progress","habits","reminders","settings","ai"].includes(destination)){
@@ -1555,7 +1555,7 @@
     if(action==="add-custom-food")openModal("Add custom food",customFoodForm(),"YOUR FOOD LIBRARY");
     if(action==="add-workout")openModal("Log a workout",workoutForm());
     if(action==="save-workout-planner-settings")saveWorkoutPlannerPreferences();
-    if(action==="generate-workout-plan")generateWorkoutPlan();
+    if(action==="generate-workout-plan"){event.preventDefault();generateWorkoutPlan();return;}
     if(action==="select-planner-week"){plannerWeekIndex=num(button.dataset.weekIndex);render();}
     if(action==="planner-week-prev"){plannerWeekIndex=Math.max(0,plannerWeekIndex-1);render();}
     if(action==="planner-week-next"){plannerWeekIndex=Math.min(7,plannerWeekIndex+1);render();}
