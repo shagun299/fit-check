@@ -2476,3 +2476,78 @@ body.theme-light .nav-link.active{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   flex-wrap:wrap;padding:12px 2px 2px;color:var(--muted);font-size:11px;
 }
+
+
+/* EXERCISE-SPECIFIC MINI FORM DEMOS */
+.planner-exercise-heading{
+  display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;
+}
+.planner-exercise-heading>strong{line-height:1.35}
+.planner-exercise-demo{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 66px;
+  width:66px;height:46px;overflow:hidden;border:1px solid var(--line);
+  border-radius:7px;background:var(--panel-2);
+}
+.planner-exercise-demo svg{display:block;width:100%;height:100%}
+.planner-exercise-demo .demo-floor{fill:none;stroke:var(--line);stroke-width:1.5;stroke-linecap:round}
+.planner-exercise-demo .demo-body,.planner-exercise-demo .demo-limb{
+  fill:none;stroke:var(--text);stroke-width:4;stroke-linecap:round;stroke-linejoin:round
+}
+.planner-exercise-demo .demo-skin{fill:var(--panel-3);stroke:var(--text);stroke-width:1.2}
+.planner-exercise-demo .demo-equipment{fill:none;stroke:var(--lime);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.planner-exercise-demo .demo-equipment-fill{fill:var(--lime);stroke:var(--panel);stroke-width:1}
+.planner-exercise-demo .demo-cable{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-dasharray:2 2}
+.planner-exercise-demo [class*="demo-"]{transform-box:fill-box}
+.planner-exercise-demo .demo-bar{transform-origin:center;animation:fc-demo-press 2.1s ease-in-out infinite}
+.planner-exercise-demo .demo-fly-arms{transform-origin:50% 50%;animation:fc-demo-fly 2.3s ease-in-out infinite}
+.planner-exercise-demo .demo-handle{animation:fc-demo-row 2s ease-in-out infinite}
+.planner-exercise-demo .demo-overhead-arms{animation:fc-demo-overhead 2.2s ease-in-out infinite}
+.planner-exercise-demo .demo-raise-arms{transform-origin:50% 50%;animation:fc-demo-raise 2.2s ease-in-out infinite}
+.planner-exercise-demo .demo-curl-arms{transform-origin:50% 25%;animation:fc-demo-curl 1.9s ease-in-out infinite}
+.planner-exercise-demo .demo-triceps-arms{transform-origin:50% 20%;animation:fc-demo-triceps 2s ease-in-out infinite}
+.planner-exercise-demo .demo-squat-body{transform-origin:50% 100%;animation:fc-demo-squat 2.5s ease-in-out infinite}
+.planner-exercise-demo .demo-hinge-body{transform-origin:55% 65%;animation:fc-demo-hinge 2.4s ease-in-out infinite}
+.planner-exercise-demo .demo-lower-leg{transform-origin:0 0;animation:fc-demo-leg 2s ease-in-out infinite}
+.planner-exercise-demo .demo-curl-leg{transform-origin:0 0;animation:fc-demo-leg-curl 2s ease-in-out infinite}
+.planner-exercise-demo .demo-hip-body{animation:fc-demo-hip 2.2s ease-in-out infinite}
+.planner-exercise-demo .demo-calf-body{animation:fc-demo-calf 1.8s ease-in-out infinite}
+.planner-exercise-demo .demo-crunch-body{transform-origin:35% 80%;animation:fc-demo-crunch 2.3s ease-in-out infinite}
+.planner-exercise-demo .demo-plank-body{animation:fc-demo-plank 2.2s ease-in-out infinite}
+.planner-exercise-demo .demo-deadbug-arms{transform-origin:50% 80%;animation:fc-demo-deadbug-arms 2.4s ease-in-out infinite}
+.planner-exercise-demo .demo-deadbug-legs{transform-origin:55% 60%;animation:fc-demo-deadbug-legs 2.4s ease-in-out infinite}
+.planner-exercise-demo .demo-roll-body{animation:fc-demo-roll 2.3s ease-in-out infinite}
+.planner-exercise-demo .demo-raise-knees{transform-origin:50% 10%;animation:fc-demo-knees 2s ease-in-out infinite}
+.planner-exercise-demo .demo-rotation-body{transform-origin:50% 45%;animation:fc-demo-rotation 2.4s ease-in-out infinite}
+.planner-exercise-demo .demo-pullover-arms{transform-origin:50% 75%;animation:fc-demo-pullover 2.3s ease-in-out infinite}
+.planner-exercise-demo .demo-abduction-legs{transform-origin:50% 0%;animation:fc-demo-abduction 2.4s ease-in-out infinite}
+.planner-exercise-demo .demo-hanging-arms{transform-origin:50% 10%;animation:fc-demo-pullup 2.2s ease-in-out infinite}
+@keyframes fc-demo-press{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes fc-demo-fly{0%,100%{transform:scaleX(.82)}50%{transform:scaleX(1.08)}}
+@keyframes fc-demo-row{0%,100%{transform:translateX(0)}50%{transform:translateX(-8px)}}
+@keyframes fc-demo-overhead{0%,100%{transform:translateY(3px)}50%{transform:translateY(-3px)}}
+@keyframes fc-demo-raise{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes fc-demo-curl{0%,100%{transform:rotate(0)}50%{transform:rotate(-52deg)}}
+@keyframes fc-demo-triceps{0%,100%{transform:rotate(0)}50%{transform:rotate(35deg)}}
+@keyframes fc-demo-squat{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(3px) scaleY(.92)}}
+@keyframes fc-demo-hinge{0%,100%{transform:rotate(0)}50%{transform:rotate(17deg)}}
+@keyframes fc-demo-leg{0%,100%{transform:rotate(0)}50%{transform:rotate(-38deg)}}
+@keyframes fc-demo-leg-curl{0%,100%{transform:rotate(0)}50%{transform:rotate(-46deg)}}
+@keyframes fc-demo-hip{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes fc-demo-calf{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes fc-demo-crunch{0%,100%{transform:rotate(0)}50%{transform:rotate(-13deg)}}
+@keyframes fc-demo-plank{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+@keyframes fc-demo-deadbug-arms{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+@keyframes fc-demo-deadbug-legs{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+@keyframes fc-demo-roll{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes fc-demo-knees{0%,100%{transform:rotate(0)}50%{transform:rotate(-25deg)}}
+@keyframes fc-demo-rotation{0%,100%{transform:rotate(0)}50%{transform:rotate(10deg)}}
+@keyframes fc-demo-pullover{0%,100%{transform:rotate(0)}50%{transform:rotate(25deg)}}
+@keyframes fc-demo-abduction{0%,100%{transform:scaleX(1)}50%{transform:scaleX(1.16)}}
+@keyframes fc-demo-pullup{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){
+  .planner-exercise-demo [class*="demo-"]{animation:none!important}
+}
+@media(max-width:720px){
+  .planner-exercise-demo{flex-basis:58px;width:58px;height:42px}
+  .planner-exercise-heading{gap:6px}
+}
