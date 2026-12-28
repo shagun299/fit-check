@@ -96,17 +96,17 @@
   }
   function normaliseWorkoutPlanner(value) {
     const defaults=clone(STARTER.workoutPlanner),incoming=value&&typeof value==="object"?value:{};
+    const validDays=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const validEquipment=["machine","dumbbell","barbell","cable","smith","bench","bodyweight"];
     const rawPlan=incoming.activePlan&&Array.isArray(incoming.activePlan.weeks)?incoming.activePlan:null;
     const activePlan=rawPlan?{...rawPlan,weeks:rawPlan.weeks.filter(week=>week&&typeof week==="object").map(week=>({
       ...week,
       days:(Array.isArray(week.days)?week.days:[]).filter(day=>day&&typeof day==="object").map(day=>({
         ...day,
-        exercises:(Array.isArray(day.exercises)?day.exercises:[]).filter(exercise=>exercise&&typeof exercise==="object").map(exercise=>({
-          ...exercise,
-          name:String(exercise.name||"Exercise").slice(0,70),
-          sets:Math.max(1,Math.min(12,num(exercise.sets)||3)),
-          muscle:String(exercise.muscle||day.focus||"Full body")
-        }))
+        exercises:(Array.isArray(day.exercises)?day.exercises:[]).filter(exercise=>exercise&&typeof exercise==="object").map(exercise=>{
+          const rawSets=Number(exercise.sets),sets=Number.isFinite(rawSets)&&rawSets>0?Math.min(12,rawSets):3;
+          return {...exercise,name:String(exercise.name||"Exercise").slice(0,70),sets,muscle:String(exercise.muscle||day.focus||"Full body")};
+        })
       }))
     }))}:null;
     const rawConfig=incoming.config&&typeof incoming.config==="object"?incoming.config:{};
@@ -114,8 +114,8 @@
       ...defaults,...incoming,
       config:{
         ...defaults.config,...rawConfig,
-        trainingDays:Array.isArray(rawConfig.trainingDays)?rawConfig.trainingDays.filter(day=>PLANNER_DAYS.includes(day)):defaults.config.trainingDays.slice(),
-        equipment:Array.isArray(rawConfig.equipment)?rawConfig.equipment.filter(item=>PLANNER_EQUIPMENT.some(option=>option[0]===item)):defaults.config.equipment.slice(),
+        trainingDays:Array.isArray(rawConfig.trainingDays)?rawConfig.trainingDays.filter(day=>validDays.includes(day)):defaults.config.trainingDays.slice(),
+        equipment:Array.isArray(rawConfig.equipment)?rawConfig.equipment.filter(item=>validEquipment.includes(item)):defaults.config.equipment.slice(),
         dayMuscles:rawConfig.dayMuscles&&typeof rawConfig.dayMuscles==="object"&&!Array.isArray(rawConfig.dayMuscles)?{...defaults.config.dayMuscles,...rawConfig.dayMuscles}:{...defaults.config.dayMuscles}
       },
       activePlan
@@ -123,34 +123,51 @@
   }
   function normaliseWorkoutHistory(value) {
     if(!Array.isArray(value))return [];
-    return value.filter(workout=>workout&&typeof workout==="object"&&!Array.isArray(workout)).map(workout=>({
-      ...workout,
-      id:String(workout.id||makeId()),
-      name:String(workout.name||"Workout").slice(0,60),
-      muscle:String(workout.muscle||"Training"),
-      date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(workout.date||""))?String(workout.date):dateKey(),
-      duration:Math.max(0,Math.min(600,num(workout.duration))),
-      exercises:(Array.isArray(workout.exercises)?workout.exercises:[]).filter(exercise=>exercise&&typeof exercise==="object"&&!Array.isArray(exercise)).map(exercise=>({
-        ...exercise,
-        name:String(exercise.name||"Exercise").slice(0,70),
-        setDetails:Array.isArray(exercise.setDetails)?exercise.setDetails.filter(set=>set&&typeof set==="object"&&!Array.isArray(set)):exercise.setDetails
-      }))
-    }));
+    return value.filter(workout=>workout&&typeof workout==="object"&&!Array.isArray(workout)).map((workout,index)=>{
+      const duration=Number(workout.duration);
+      return {
+        ...workout,
+        id:String(workout.id||"legacy-workout-"+index),
+        name:String(workout.name||"Workout").slice(0,60),
+        muscle:String(workout.muscle||"Training"),
+        date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(workout.date||""))?String(workout.date):dateKey(),
+        duration:Number.isFinite(duration)?Math.max(0,Math.min(600,duration)):0,
+        exercises:(Array.isArray(workout.exercises)?workout.exercises:[]).filter(exercise=>exercise&&typeof exercise==="object"&&!Array.isArray(exercise)).map(exercise=>({
+          ...exercise,
+          name:String(exercise.name||"Exercise").slice(0,70),
+          setDetails:Array.isArray(exercise.setDetails)?exercise.setDetails.filter(set=>set&&typeof set==="object"&&!Array.isArray(set)):exercise.setDetails
+        }))
+      };
+    });
   }
   function normaliseActiveWorkout(value) {
     if(!value||typeof value!=="object"||!Array.isArray(value.exercises))return null;
+    const toNumber=(input,fallback=0)=>{const parsed=Number(input);return Number.isFinite(parsed)?parsed:fallback;};
+    const bounded=(input,min,max,fallback=0)=>Math.min(max,Math.max(min,toNumber(input,fallback)));
     const exercises=value.exercises.filter(exercise=>exercise&&typeof exercise==="object"&&!Array.isArray(exercise)).map(exercise=>{
-      const rawSets=Array.isArray(exercise.sets)?exercise.sets:normaliseSets(exercise);
+      let rawSets=Array.isArray(exercise.sets)?exercise.sets:Array.isArray(exercise.setDetails)?exercise.setDetails:[];
+      if(!rawSets.length){
+        const reps=String(exercise.reps||"12").split(/[\\/,]/).map(item=>toNumber(item.trim(),0)).filter(Boolean);
+        const count=Math.max(1,Math.min(12,toNumber(exercise.sets,3)||3));
+        rawSets=Array.from({length:count},(_,index)=>({reps:reps[index]||reps[reps.length-1]||12,weight:toNumber(exercise.load),done:false}));
+      }
       const sets=rawSets.filter(set=>set&&typeof set==="object"&&!Array.isArray(set)).slice(0,30).map(set=>({
-        reps:clamp(num(set.reps)||12,1,200),
-        weight:clamp(num(set.weight),0,500),
-        rpe:clamp(num(set.rpe),0,10),
+        reps:bounded(set.reps,1,200,12),
+        weight:bounded(set.weight,0,500,0),
+        rpe:bounded(set.rpe,0,10,0),
         done:Boolean(set.done)
       }));
       return {...exercise,name:String(exercise.name||"Exercise").slice(0,70),sets};
     }).filter(exercise=>exercise.sets.length);
     if(!exercises.length)return null;
-    return {...value,name:String(value.name||"Training session").slice(0,60),muscle:String(value.muscle||"Full body"),startedAt:num(value.startedAt)||Date.now(),date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.date||""))?String(value.date):dateKey(),exercises};
+    return {
+      ...value,
+      name:String(value.name||"Training session").slice(0,60),
+      muscle:String(value.muscle||"Full body"),
+      startedAt:toNumber(value.startedAt,Date.now())||Date.now(),
+      date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.date||""))?String(value.date):dateKey(),
+      exercises
+    };
   }
   function loadState() {
     try {
