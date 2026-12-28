@@ -163,6 +163,19 @@ test("workout planner avoids automatic media and defers heavy workout views", ()
   assert.ok(minimalCss.includes(".workout-insights-prompt"));
 });
 
+test("workout plan generation handles unassigned muscle days and reports failures", () => {
+  const start = app.indexOf("function generateWorkoutPlan() {");
+  const end = app.indexOf("function openPlannerExerciseReplacement", start);
+  const generator = app.slice(start, end);
+  assert.ok(generator.includes("const form=$("#workout-plan-config")"));
+  assert.ok(generator.includes("dayDefaults={Monday:"), "Selected Rest days receive a useful default muscle focus");
+  assert.ok(generator.includes("const scheduled=plannerScheduledDays(config)"));
+  assert.ok(generator.includes("Plan couldn't be generated:"));
+  assert.ok(generator.includes("if(settings)settings.open=true"));
+  assert.ok(generator.includes("if(!saveState())"));
+  assert.ok(app.includes('if(action==="generate-workout-plan")generateWorkoutPlan()'));
+});
+
 test("workout tab has a complete mode panel and guarded route rendering", () => {
   const modeStart = app.indexOf("function renderWorkoutModePanel() {");
   const modeEnd = app.indexOf("function renderWorkouts()", modeStart);
