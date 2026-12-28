@@ -687,11 +687,11 @@
     if(pattern==="vertical-pull"||/lat pulldown|straight-arm cable pulldown/.test(name))return "pulldown";
     if(pattern==="horizontal-pull"||/row|shrug/.test(name))return "row";
     if(pattern==="vertical-press"||/shoulder press|overhead press|arnold press/.test(name))return "overhead";
+    if(pattern==="knee-extension")return "legextension";
+    if(pattern==="knee-flexion")return "legcurl";
     if(/curl/.test(pattern)||/curl/.test(name))return "curl";
     if(/pushdown|extension|kickback|dip/.test(pattern)||/pushdown|skull crusher|triceps extension|kickback|bench dip|assisted dip/.test(name))return "triceps";
     if(pattern==="squat"||pattern==="single-leg"||/squat|lunge/.test(name))return "squat";
-    if(pattern==="knee-extension")return "legextension";
-    if(pattern==="knee-flexion")return "legcurl";
     if(pattern==="hinge"||/deadlift|back extension/.test(name))return "hinge";
     if(pattern==="hip-extension"||/hip thrust|glute bridge/.test(name))return "hipthrust";
     if(pattern==="calf")return "calf";
