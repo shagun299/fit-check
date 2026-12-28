@@ -704,6 +704,36 @@
     if(pattern==="flexion"||/crunch|sit-up|bicycle|v-up/.test(name))return "crunch";
     return plannerMovementKind(exercise);
   }
+  function plannerExerciseDemoCue(exercise) {
+    const cues={
+      bench:"Lower with control, then press back up.",
+      pushup:"Keep head, hips and heels in one straight line.",
+      fly:"Keep a soft elbow bend and bring hands together.",
+      facepull:"Pull the rope toward eye level with elbows high.",
+      pulldown:"Pull toward the upper chest and drive elbows down.",
+      pullup:"Bring chest toward the bar and lower slowly.",
+      row:"Pull toward the ribs without shrugging.",
+      overhead:"Brace your core and press overhead.",
+      raise:"Lift to shoulder height without swinging.",
+      curl:"Keep elbows close and avoid body swing.",
+      triceps:"Keep upper arms steady and extend at the elbows.",
+      squat:"Sit hips down between knees and keep heels grounded.",
+      hinge:"Push hips back and keep your spine neutral.",
+      legextension:"Straighten the knee, pause, then lower slowly.",
+      legcurl:"Curl heels toward hips with control.",
+      hipthrust:"Drive hips up and squeeze glutes at the top.",
+      calf:"Rise onto toes, pause, then lower slowly.",
+      crunch:"Curl ribs toward pelvis without pulling your neck.",
+      plank:"Brace abs and keep hips level.",
+      deadbug:"Move opposite arm and leg while keeping back steady.",
+      rollout:"Reach forward while bracing, then return slowly.",
+      kneeraise:"Lift knees without swinging your body.",
+      rotation:"Rotate through your upper trunk with control.",
+      pullover:"Move arms overhead within a comfortable range.",
+      abduction:"Move knees outward while keeping pelvis steady."
+    };
+    return cues[plannerExerciseDemoType(exercise)]||"Use a controlled range and keep the working muscle engaged.";
+  }
   function plannerExerciseDemoMarkup(exercise) {
     const type=plannerExerciseDemoType(exercise);
     const title=safe(exercise.name||"Exercise");
@@ -734,7 +764,8 @@
       pullover:"<path class='demo-equipment' d='M12 48 H82 M20 48 V59 M76 48 V59'/><circle class='demo-skin' cx='19' cy='39' r='5'/><path class='demo-body' d='M25 40 H57 L74 44'/><g class='demo-pullover-arms'><path class='demo-limb' d='M42 35 L50 22 L60 18 M50 35 L59 22 L67 18'/></g><circle class='demo-equipment-fill' cx='65' cy='16' r='4'/>",
       abduction:"<circle class='demo-skin' cx='50' cy='11' r='5'/><path class='demo-body' d='M50 17 V39'/><path class='demo-limb' d='M46 23 L38 32 L37 39 M54 23 L62 32 L63 39'/><g class='demo-abduction-legs'><path class='demo-limb' d='M50 39 L43 50 L42 60 M50 39 L57 50 L58 60'/></g>"
     };
-    return "<span class='planner-exercise-demo demo-"+type+"' role='img' aria-label='Animated form guide for "+title+"' title='"+title+" movement demo'><svg viewBox='0 0 100 68' focusable='false' aria-hidden='true' xmlns='http://www.w3.org/2000/svg'><path class='demo-floor' d='M5 62 H95'/>"+(scenes[type]||scenes.curl)+"</svg></span>";
+    const cue=safe(plannerExerciseDemoCue(exercise));
+    return "<span class='planner-exercise-demo demo-"+type+"' role='img' aria-label='Animated form guide for "+title+". "+cue+"' title='"+title+": "+cue+"'><svg viewBox='0 0 100 68' focusable='false' aria-hidden='true' xmlns='http://www.w3.org/2000/svg'><path class='demo-floor' d='M5 62 H95'/>"+(scenes[type]||scenes.curl)+"</svg></span>";
   }
   function plannerExerciseVisualPairMarkup(exercise) {
     return plannerExerciseDemoMarkup(exercise);
@@ -803,7 +834,7 @@
     const cards=week.days.map(day=>{
       const exercises=day.exercises.map(exercise=>{
         const previous=previousExercise(exercise.name,day.date);
-        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><div class='planner-exercise-heading'><strong>"+safe(exercise.name)+"</strong>"+plannerExerciseVisualPairMarkup(exercise)+"</div><span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
+        return "<div class='planner-exercise-row'><div class='planner-exercise-main'><div class='planner-exercise-heading'><strong>"+safe(exercise.name)+"</strong>"+plannerExerciseVisualPairMarkup(exercise)+"</div><small class='planner-exercise-cue'>"+safe(plannerExerciseDemoCue(exercise))+"</small><span>"+safe(plannerEquipmentLabel(exercise.equipment))+" · "+exercise.sets+" sets · "+safe(exercise.repRange)+" reps"+(exercise.isManualReplacement?" · <b>replaced</b>":"")+"</span>"+(previous?"<small>Last recorded: "+round(previous.weight)+" kg × "+previous.reps+" reps. Aim for clean reps before adding load.</small>":"")+"</div><button class='btn btn-ghost btn-small' data-action='replace-planner-exercise' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"' data-exercise-id='"+safe(exercise.id)+"'>Replace</button></div>";
       }).join("");
       const status=day.status==="completed"?"Completed":day.status==="skipped"?"Skipped":"Planned";
       return "<article class='planner-day-card'><div class='planner-day-head'><div><span class='planner-day-date'>"+safe(day.day)+" · "+prettyDate(day.date,{day:"numeric",month:"short"})+"</span><h3>"+safe(day.title)+"</h3><small>"+day.exercises.length+" exercises · "+safe(state.workoutPlanner.config.sessionMinutes)+" min target</small></div><span class='planner-status "+safe(day.status)+"'>"+status+"</span></div><div class='planner-exercise-list'>"+(exercises||"<p class='small-note'>No exercises match the current equipment profile. Update gym equipment preferences.</p>")+"</div><div class='planner-day-actions'><button class='btn btn-primary btn-small' data-action='start-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>"+(day.status==="completed"?"Train again":"Start this workout")+"</button>"+(day.status!=="completed"?"<button class='btn btn-ghost btn-small' data-action='skip-planned-workout' data-week-index='"+index+"' data-day-id='"+safe(day.id)+"'>Mark skipped</button>":"")+"</div></article>";
