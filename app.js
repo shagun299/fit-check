@@ -10,7 +10,7 @@
     routines: [], savedMeals: [], customFoods: [], plannedMeals: [], measurements: [], progressPhotos: [],
     favoriteFoods: [], activeWorkout: null,
     workoutPlanner: {config:{experience:"beginner",goal:"Body recomposition",sessionMinutes:60,splitStyle:"custom",trainingDays:["Monday","Tuesday","Friday","Saturday"],dayMuscles:{Monday:"Back",Tuesday:"Chest",Friday:"Legs",Saturday:"Shoulders"},equipment:["machine","dumbbell","barbell","cable","smith","bench","bodyweight"]},activePlan:null},
-    habitChecks: {}, theme: "dark"
+    habitChecks: {}, theme: "forest"
   };
 
   const FOOD_LIBRARY = window.FITCHECK_FOOD_LIBRARY || [
@@ -76,6 +76,24 @@
   let restInterval = null;
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  const THEME_OPTIONS = [
+    {id:"forest",name:"Forest Night",description:"Original charcoal with fresh lime accents",mode:"dark"},
+    {id:"midnight",name:"Midnight",description:"Deep navy with electric blue accents",mode:"dark"},
+    {id:"ocean",name:"Ocean Breeze",description:"Dark teal with crisp aqua accents",mode:"dark"},
+    {id:"snow",name:"Snow White",description:"Bright white with cool slate accents",mode:"light"},
+    {id:"lavender",name:"Lavender",description:"Soft lilac surfaces with violet accents",mode:"light"},
+    {id:"rose",name:"Rose Quartz",description:"Warm blush surfaces with berry accents",mode:"light"}
+  ];
+  function normalizeTheme(value) {
+    const legacy=value==="dark"?"forest":value==="light"?"snow":value;
+    return THEME_OPTIONS.some(option=>option.id===legacy)?legacy:"forest";
+  }
+  function themeOption(value) { return THEME_OPTIONS.find(option=>option.id===normalizeTheme(value))||THEME_OPTIONS[0]; }
+  function cycleTheme() {
+    const current=normalizeTheme(state.theme),index=THEME_OPTIONS.findIndex(option=>option.id===current);
+    state.theme=THEME_OPTIONS[(index+1)%THEME_OPTIONS.length].id;
+    saveState();render();toast("Theme changed to "+themeOption(state.theme).name+".");
+  }
   function normaliseWorkoutPlanner(value) {
     const defaults=clone(STARTER.workoutPlanner),incoming=value&&typeof value==="object"?value:{};
     return {...defaults,...incoming,config:{...defaults.config,...(incoming.config||{})},activePlan:incoming.activePlan&&Array.isArray(incoming.activePlan.weeks)?incoming.activePlan:null};
@@ -102,7 +120,7 @@
         measurements: Array.isArray(parsed.measurements) ? parsed.measurements : [],
         progressPhotos: Array.isArray(parsed.progressPhotos) ? parsed.progressPhotos : [],
         habitChecks: parsed.habitChecks && typeof parsed.habitChecks === "object" ? parsed.habitChecks : {},
-        theme: parsed.theme === "light" ? "light" : "dark"
+        theme: normalizeTheme(parsed.theme)
       };
     } catch (error) {
       console.warn("FitCheck could not read saved data.",error);
@@ -1047,7 +1065,7 @@
       "<div class='form-field'><label for='profile-height'>Height (cm)</label><input id='profile-height' name='height' type='number' min='1' max='250' step='0.1' value='"+safe(p.height)+"'></div><div class='form-field'><label for='profile-weight'>Current weight ("+safe(p.unit)+")</label><input id='profile-weight' name='currentWeight' type='number' min='1' max='500' step='0.1' value='"+safe(p.currentWeight)+"'></div>"+
       "<div class='form-field'><label for='profile-unit'>Weight unit</label><select id='profile-unit' name='unit'><option value='kg' "+(p.unit==="kg"?"selected":"")+">Kilograms (kg)</option><option value='lb' "+(p.unit==="lb"?"selected":"")+">Pounds (lb)</option></select></div><div class='form-field'><label for='profile-goal'>Main focus</label><select id='profile-goal' name='goal'>"+["Body recomposition","Build muscle","Improve strength","General fitness","Improve endurance","Maintain routine"].map(g=>"<option "+(p.goal===g?"selected":"")+">"+g+"</option>").join("")+"</select></div></div><div class='modal-actions'><button class='btn btn-primary' type='submit'>Save profile</button></div></form>"+
       "<div class='divider'></div><div class='panel-head'><div><h2>Daily targets</h2><div class='panel-sub'>Editable starter values. They are not personal medical advice.</div></div></div><form id='targets-form'><div class='form-grid'>"+[["calories","Calories (kcal)"],["protein","Protein (g)"],["carbs","Carbohydrates (g)"],["fat","Fat (g)"],["water","Water (ml)"]].map(([k,l])=>"<div class='form-field'><label for='target-"+k+"'>"+l+"</label><input id='target-"+k+"' name='"+k+"' type='number' min='0' step='1' value='"+safe(t[k])+"'></div>").join("")+"</div><div class='modal-actions'><button class='btn btn-primary' type='submit'>Save targets</button></div></form></section>"+
-      "<div><section class='panel'><div class='panel-head'><div><h2>Appearance</h2><div class='panel-sub'>Choose the interface that feels right.</div></div></div><div class='theme-choice-row'><button class='theme-choice "+(state.theme==="dark"?"selected":"")+"' data-action='set-theme' data-theme='dark'><span class='theme-swatch dark-swatch'></span><strong>Dark</strong><small>Deep charcoal + lime</small></button><button class='theme-choice "+(state.theme==="light"?"selected":"")+"' data-action='set-theme' data-theme='light'><span class='theme-swatch light-swatch'></span><strong>Light</strong><small>Clean neutral surfaces</small></button></div></section>"+
+      "<div><section class='panel theme-panel'><div class='panel-head'><div><h2>Color themes</h2><div class='panel-sub'>Pick a palette for the whole FitCheck experience. Your choice is saved automatically.</div></div><span class='theme-current-tag'>"+safe(themeOption(state.theme).name)+"</span></div><div class='theme-choice-row'>"+THEME_OPTIONS.map(option=>"<button type='button' class='theme-choice "+(state.theme===option.id?"selected":"")+"' data-action='set-theme' data-theme='"+option.id+"' aria-pressed='"+(state.theme===option.id?"true":"false")+"' title='Use "+safe(option.name)+" theme'><span class='theme-swatch swatch-"+option.id+"'><i></i><i></i><i></i></span><strong>"+safe(option.name)+"</strong><small>"+safe(option.description)+"</small></button>").join("")+"</div><p class='theme-save-note'>Theme preference syncs with your FitCheck account when Google cloud sync is connected.</p></section>"+
       "<section class='panel'><div class='panel-head'><div><h2>Your data</h2><div class='panel-sub'>Back up or move your records.</div></div></div><div class='notice'><strong>Your data stays yours.</strong><br>FitCheck keeps a local copy and, after Google sync is configured, stores account data in a private space protected by your Google sign-in.</div><p class='backup-guidance'>A backup is a private JSON copy of your profile, meals, workouts, measurements, reminders and locally stored progress photos. Store it somewhere safe. Restoring replaces this browser’s current records.</p><div class='setting-actions'><button class='btn btn-secondary' data-action='export-data'>↓ Export backup</button><button class='btn btn-ghost' data-action='import-data'>↑ Restore backup</button><input type='file' id='import-file' accept='application/json,.json' hidden></div><p class='backup-last-exported' id='backup-last-exported'>No backup exported on this device yet.</p><div class='divider'></div><div class='setting-row'><div><strong>Saved records</strong><span>Meals, workouts, routines, reminders and more</span></div><strong>"+(state.meals.length+state.workouts.length+state.weighIns.length+state.routines.length+state.reminders.length)+"</strong></div><div class='setting-row'><div><strong>Clear all local data</strong><span>This cannot be undone without a backup.</span></div><button class='btn btn-danger btn-small' data-action='clear-data'>Clear</button></div></section>"+
       "<section class='panel'><div class='panel-head'><div><h2>About FitCheck</h2></div></div><p class='small-note'>FitCheck is a personal tracking tool, not medical advice. Food library values are estimates. Use food labels for accuracy and consult a qualified professional for individualized targets.</p><p class='small-note'>Without Google sync, data stays in this browser. Connect the same Google account on each device for cloud sync; export a backup before clearing site data.</p></section></div></div>";
   }
@@ -1065,7 +1083,7 @@
   function render() {
     const labels={dashboard:"Overview",workouts:"Workouts",nutrition:"Nutrition",progress:"Progress",habits:"Habits",reminders:"Reminders",settings:"Settings",ai:"AI Coach"};
     if(!labels[currentPage])currentPage="dashboard";
-    document.body.classList.toggle("theme-light",state.theme==="light");
+    state.theme=normalizeTheme(state.theme);document.body.dataset.theme=state.theme;document.body.classList.toggle("theme-light",themeOption(state.theme).mode==="light");
     $("#crumb-current").textContent=labels[currentPage];
     $$(".nav-link[data-page],.mobile-nav button[data-page]").forEach(b=>{const active=b.dataset.page===currentPage;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     const name=state.profile.name||"Your profile";
@@ -1074,7 +1092,7 @@
     $("#top-avatar").textContent=(name.trim()[0]||"F").toUpperCase();
     $("#today-label").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
     const themeButton=$("#theme-toggle");
-    if(themeButton){themeButton.textContent=state.theme==="dark"?"☼":"☾";themeButton.title=state.theme==="dark"?"Switch to light theme":"Switch to dark theme";}
+    if(themeButton){themeButton.textContent="◐";themeButton.title="Cycle color theme · current: "+themeOption(state.theme).name;themeButton.setAttribute("aria-label",themeButton.title);}
     const views={dashboard:renderDashboard,workouts:renderWorkouts,nutrition:renderNutrition,progress:renderProgress,habits:renderHabits,reminders:renderReminders,settings:renderSettings,ai:()=>window.FitCheckAI?.renderPage?.() || "<section class='panel'>AI Coach is loading. Please try again.</section>"};
     $("#view-root").innerHTML=(currentPage!=="workouts"?renderLiveWorkoutMiniBar():"")+views[currentPage]();
     updateConnectionState();
@@ -1251,7 +1269,7 @@
           measurements:Array.isArray(d.measurements)?d.measurements:[],
           progressPhotos:Array.isArray(d.progressPhotos)?d.progressPhotos:[],
           habitChecks:d.habitChecks||{},
-          theme:d.theme==="light"?"light":"dark"
+          theme:normalizeTheme(d.theme)
         };
         if(!saveState())throw new Error("Could not save restored data to browser storage");
         render();
@@ -1403,8 +1421,8 @@
     if(action==="rest-preset"){restPreset=num(button.dataset.seconds);restRemaining=restPreset;stopRestTimer();updateRestTimer();}
     if(action==="rest-start")startRestTimer();
     if(action==="rest-reset"){stopRestTimer();restRemaining=restPreset;updateRestTimer();}
-    if(action==="set-theme"){state.theme=button.dataset.theme==="light"?"light":"dark";saveState();render();toast(state.theme==="light"?"Light theme enabled.":"Dark theme enabled.");}
-    if(action==="toggle-theme"){state.theme=state.theme==="dark"?"light":"dark";saveState();render();}
+    if(action==="set-theme"){state.theme=normalizeTheme(button.dataset.theme);saveState();render();toast(themeOption(state.theme).name+" theme enabled.");}
+    if(action==="toggle-theme")cycleTheme();
     if(action==="export-data")exportData();
     if(action==="import-data")$("#import-file").click();
     if(action==="clear-data"&&confirm("Clear all FitCheck records from this browser? Export a backup first if you may need these records.")){state=clone(STARTER);saveState();render();toast("Local FitCheck data cleared.");}
@@ -1456,7 +1474,7 @@
   $("#sidebar-close").addEventListener("click",()=>setSidebarOpen(false));
   $("#sidebar-scrim").addEventListener("click",()=>setSidebarOpen(false));
   window.addEventListener("resize",()=>{if(!isCompactNavigation())setSidebarOpen(false);});
-  $("#theme-toggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";saveState();render();});
+  $("#theme-toggle").addEventListener("click",cycleTheme);
   document.addEventListener("keydown",event=>{
     const backdrop=$("#modal-backdrop");
     if(event.key==="Escape"){
@@ -1618,7 +1636,7 @@
     getEmptyState:()=>clone(STARTER),
     addAIEntries:addAIEntries,
     undoLastAIEntries:undoLastAIEntries,
-    applyCloudState:incoming=>{const p={...STARTER.profile,...((incoming||{}).profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...(incoming||{}),profile:p,targets:{...STARTER.targets,...((incoming||{}).targets||{})}};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
+    applyCloudState:incoming=>{const p={...STARTER.profile,...((incoming||{}).profile||{})};if(!String(p.height||"").trim())p.height=STARTER.profile.height;if(!String(p.currentWeight||"").trim())p.currentWeight=p.unit==="lb"?"145.5":STARTER.profile.currentWeight;state={...clone(STARTER),...(incoming||{}),profile:p,targets:{...STARTER.targets,...((incoming||{}).targets||{})},theme:normalizeTheme(incoming?.theme)};localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();},
     notify:toast,
     openSettings:()=>{currentPage="settings";render();},
     previewAIEntries:actions=>{
